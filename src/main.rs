@@ -6,6 +6,7 @@ use noir_lock::session_lock::{LockError, SessionLock, State};
 use std::cell::Cell;
 use std::process::ExitCode;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 fn main() -> ExitCode {
     let args: Result<Vec<_>, _> = std::env::args_os()
@@ -70,7 +71,18 @@ fn run(cli: Cli) -> Result<(), LockError> {
             && let Some(seconds) = unlock_after.take()
         {
             let elapsed = timer_elapsed.clone();
-            glib::timeout_add_seconds_local_once(seconds, move || elapsed.set(true));
+            let deadline = Instant::now() + Duration::from_secs(u64::from(seconds));
+            glib::timeout_add_seconds_local_once(seconds, move || {
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                if remaining.is_zero() {
+                    elapsed.set(true);
+                } else {
+                    // GLib coalesces second-based timeouts and may fire early.
+                    glib::timeout_add_local_once(remaining + Duration::from_millis(1), move || {
+                        elapsed.set(true);
+                    });
+                }
+            });
         }
         context.iteration(true);
     }
