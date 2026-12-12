@@ -71,6 +71,8 @@ impl GtkBackend {
         let events = LockEvents::default();
         let locked_events = events.clone();
         instance.connect_locked(move |_| locked_events.push(LockEvent::Locked));
+        let unlocked_events = events.clone();
+        instance.connect_unlocked(move |_| unlocked_events.push(LockEvent::Unlocked));
         let failed_events = events.clone();
         instance.connect_failed(move |_| failed_events.push(LockEvent::Finished));
         let monitor_events = events.clone();

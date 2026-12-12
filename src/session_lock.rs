@@ -33,6 +33,7 @@ impl std::error::Error for LockError {}
 pub enum LockEvent {
     Locked,
     Finished,
+    Unlocked,
     OutputAdded(Output),
     OutputRemoved(u32),
 }
@@ -42,6 +43,7 @@ pub enum State {
     Idle,
     Locking,
     Locked,
+    Unlocking,
     Unlocked,
     Failed,
 }
@@ -102,6 +104,10 @@ impl<B: SessionLockBackend> SessionLock<B> {
                 }
                 self.state = State::Locked;
             }
+            LockEvent::Unlocked if self.state == State::Unlocking => {
+                self.state = State::Unlocked;
+                self.covered.clear();
+            }
             LockEvent::Finished if matches!(self.state, State::Locking | State::Locked) => {
                 self.state = State::Failed;
                 return Err(LockError::Refused);
@@ -132,9 +138,8 @@ impl<B: SessionLockBackend> SessionLock<B> {
         if self.state != State::Locked {
             return Err(LockError::NotLocked);
         }
+        self.state = State::Unlocking;
         self.backend.request_unlock();
-        self.state = State::Unlocked;
-        self.covered.clear();
         Ok(())
     }
 }
@@ -217,8 +222,27 @@ mod tests {
     fn unlock_releases_the_session() {
         let (mut lock, log) = locked(vec![out(1)]);
         lock.unlock().unwrap();
+        assert_eq!(lock.state(), State::Unlocking);
+        lock.handle(LockEvent::Unlocked).unwrap();
         assert_eq!(lock.state(), State::Unlocked);
         assert!(log.borrow().contains(&"unlock".to_string()));
+    }
+
+    #[test]
+    fn unlock_waits_for_the_unlocked_event() {
+        let (mut lock, log) = locked(vec![out(1)]);
+        lock.unlock().unwrap();
+        assert_eq!(lock.state(), State::Unlocking);
+        assert!(log.borrow().contains(&"unlock".to_string()));
+        lock.handle(LockEvent::Unlocked).unwrap();
+        assert_eq!(lock.state(), State::Unlocked);
+    }
+
+    #[test]
+    fn unlocked_event_without_a_request_is_ignored() {
+        let (mut lock, _) = locked(vec![out(1)]);
+        lock.handle(LockEvent::Unlocked).unwrap();
+        assert_eq!(lock.state(), State::Locked);
     }
 
     #[test]

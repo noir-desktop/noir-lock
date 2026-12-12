@@ -64,8 +64,12 @@ fn run(cli: Cli) -> Result<(), LockError> {
         while let Some(event) = events.next_event() {
             lock.handle(event)?;
         }
-        if timer_elapsed.get() {
-            return lock.unlock();
+        if lock.state() == State::Unlocked {
+            return Ok(());
+        }
+        if timer_elapsed.replace(false) {
+            lock.unlock()?;
+            continue;
         }
         if lock.state() == State::Locked
             && let Some(seconds) = unlock_after.take()
