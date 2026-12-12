@@ -90,16 +90,16 @@ configuration and stop the disposable compositor.
 
 | Compositor | Test | Result | Date |
 | --- | --- | --- | --- |
-| niri | 1 | Pending | |
-| niri | 2 | Pending | |
-| niri | 3 | Pending | |
-| niri | 4 | Pending | |
-| niri | 5 | Pending | |
-| umbriel | 1 | Pending | |
-| umbriel | 2 | Pending | |
-| umbriel | 3 | Pending | |
-| umbriel | 4 | Pending | |
-| umbriel | 5 | Pending | |
+| niri | 1 | PASS | 2026-12-12 |
+| niri | 2 | PASS | 2026-12-12 |
+| niri | 3 | PASS | 2026-12-12 |
+| niri | 4 | PASS | 2026-12-12 |
+| niri | 5 | PASS | 2026-12-12 |
+| umbriel | 1 | PASS | 2026-12-12 |
+| umbriel | 2 | PASS | 2026-12-12 |
+| umbriel | 3 | PASS | 2026-12-12 |
+| umbriel | 4 | PASS | 2026-12-12 |
+| umbriel | 5 | PASS | 2026-12-12 |
 
 Verify the recorded acceptance results:
 
