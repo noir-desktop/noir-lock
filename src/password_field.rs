@@ -124,6 +124,13 @@ impl PasswordField {
 
     pub fn apply(&self, view: &FieldView) {
         let was_enabled = self.entry.is_sensitive();
+        if was_enabled
+            && !view.enabled
+            && let Some(root) = self.root.root()
+        {
+            // Let GtkText handle focus-out while it can still receive events.
+            root.set_focus(gtk::Widget::NONE);
+        }
         self.entry.set_sensitive(view.enabled);
         self.submit.set_sensitive(view.enabled);
         self.entry.set_placeholder_text(Some(if view.enabled {
