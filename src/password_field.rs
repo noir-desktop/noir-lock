@@ -60,6 +60,18 @@ impl PasswordField {
             .placeholder_text(PLACEHOLDER)
             .build();
         entry.update_property(&[Property::Label("Password")]);
+        let focus = gtk::EventControllerFocus::new();
+        let weak_pill = pill.downgrade();
+        focus.connect_contains_focus_notify(move |focus| {
+            if let Some(pill) = weak_pill.upgrade() {
+                if focus.contains_focus() {
+                    pill.add_css_class("input-focused");
+                } else {
+                    pill.remove_css_class("input-focused");
+                }
+            }
+        });
+        entry.add_controller(focus);
         pill.append(&entry);
 
         let arrow = gtk::Image::from_icon_name("go-up-symbolic");
@@ -70,8 +82,17 @@ impl PasswordField {
             .css_classes(["noir-password-submit"])
             .child(&arrow)
             .margin_end(6)
+            .sensitive(false)
             .build();
         submit.update_property(&[Property::Label("Unlock")]);
+        if let Some(text) = entry.delegate().and_downcast::<gtk::Text>() {
+            let weak_submit = submit.downgrade();
+            text.buffer().connect_length_notify(move |buffer| {
+                if let Some(submit) = weak_submit.upgrade() {
+                    submit.set_sensitive(buffer.length() > 0);
+                }
+            });
+        }
         pill.append(&submit);
         root.append(&pill);
 
@@ -129,8 +150,10 @@ impl PasswordField {
         self.entry
             .connect_activate(move |entry| submit(entry, &*keyboard_callback));
         let entry = self.entry.downgrade();
-        self.submit.connect_clicked(move |_| {
-            if let Some(entry) = entry.upgrade() {
+        self.submit.connect_clicked(move |button| {
+            if button.is_sensitive()
+                && let Some(entry) = entry.upgrade()
+            {
                 submit(&entry, &*callback);
             }
         });
@@ -145,20 +168,22 @@ impl PasswordField {
             // Let GtkText handle focus-out while it can still receive events.
             root.set_focus(gtk::Widget::NONE);
         }
-        self.entry.set_sensitive(view.enabled);
-        self.submit.set_sensitive(view.enabled);
+        self.pill.set_sensitive(view.enabled);
         self.entry.set_placeholder_text(Some(if view.enabled {
             PLACEHOLDER
         } else {
             "••••••••"
         }));
-        self.pill.set_css_classes(&["noir-password-pill"]);
-        if !view.enabled {
+        if view.enabled {
+            self.pill.remove_css_class("verifying");
+        } else {
             self.pill.add_css_class("verifying");
         }
         if view.error {
             self.pill.add_css_class("error");
             self.entry.set_text("");
+        } else {
+            self.pill.remove_css_class("error");
         }
         self.message.set_text(view.message.unwrap_or_default());
         self.error_row
@@ -200,7 +225,8 @@ mod tests {
     fn css_uses_only_design_tokens() {
         let css = include_str!("style.css");
         let allowed = [
-            "#0B0B0C", "#121214", "#18181B", "#222226", "#F4F4F5", "#A1A1AA", "#F5A623", "#FFB7B0",
+            "#0B0B0C", "#121214", "#18181B", "#222226", "#F4F4F5", "#A1A1AA", "#6B6B74", "#F5A623",
+            "#FFB7B0",
         ];
         for token in css.split('#').skip(1) {
             let hex = format!("#{}", &token[..6]).to_uppercase();
