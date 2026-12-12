@@ -109,6 +109,20 @@ impl PasswordField {
         self.entry.grab_focus();
     }
 
+    pub(crate) fn forward_key(&self, controller: &gtk::EventControllerKey) -> bool {
+        if !self.entry.is_mapped()
+            || !self.entry.is_sensitive()
+            || self.entry.root() == controller.widget().and_then(|widget| widget.root())
+        {
+            return false;
+        }
+
+        self.entry
+            .delegate()
+            .and_downcast::<gtk::Text>()
+            .is_some_and(|text| controller.forward(&text))
+    }
+
     pub fn connect_submit(&self, callback: impl Fn(Password) + 'static) {
         let callback = Rc::new(callback);
         let keyboard_callback = Rc::clone(&callback);

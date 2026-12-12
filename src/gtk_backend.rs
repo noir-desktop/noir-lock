@@ -162,6 +162,16 @@ impl SessionLockBackend for GtkBackend {
             .title("Noir Lock")
             .decorated(false)
             .build();
+        // The compositor can send seat input to any lock surface.
+        let keys = gtk4::EventControllerKey::new();
+        keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+        let field = Rc::clone(&self.field);
+        keys.connect_key_pressed(move |controller, _, _, _| field.forward_key(controller).into());
+        let field = Rc::clone(&self.field);
+        keys.connect_key_released(move |controller, _, _, _| {
+            field.forward_key(controller);
+        });
+        window.add_controller(keys);
         window.add_css_class("noir-lock");
         if self.column_output == Some(output.id) {
             window.set_child(Some(self.field.widget()));
