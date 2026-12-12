@@ -1,9 +1,10 @@
 use crate::monitor::pick_column_monitor;
+use crate::password_field::{PasswordField, install_styles};
 use crate::session_lock::{LockError, LockEvent, Output, SessionLockBackend};
 use gtk4::{gdk, prelude::*};
 use gtk4_session_lock::Instance;
 use std::cell::RefCell;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 
 #[derive(Clone, Default)]
@@ -46,10 +47,15 @@ pub struct GtkBackend {
     monitors: Rc<RefCell<Monitors>>,
     configured_monitor: Option<String>,
     column_output: Option<u32>,
+    field: Rc<PasswordField>,
+    windows: HashMap<u32, gtk4::Window>,
 }
 
 impl GtkBackend {
-    pub fn new(configured_monitor: Option<String>) -> Result<(Self, LockEvents), LockError> {
+    pub fn new(
+        configured_monitor: Option<String>,
+        field: Rc<PasswordField>,
+    ) -> Result<(Self, LockEvents), LockError> {
         let display = gdk::Display::default()
             .ok_or_else(|| LockError::Backend("GTK display is unavailable".into()))?;
         let monitor_list = display.monitors();
@@ -58,14 +64,7 @@ impl GtkBackend {
             monitors.borrow_mut().register(&monitor);
         }
 
-        let provider = gtk4::CssProvider::new();
-        // Terminal Noir dark surface.base and text.primary.
-        provider.load_from_data(".noir-lock-spike { background: #0B0B0C; color: #F4F4F5; }");
-        gtk4::style_context_add_provider_for_display(
-            &display,
-            &provider,
-            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
-        );
+        install_styles(&display);
 
         let instance = Instance::new();
         let events = LockEvents::default();
@@ -105,6 +104,8 @@ impl GtkBackend {
             monitors,
             configured_monitor,
             column_output: None,
+            field,
+            windows: HashMap::new(),
         };
         Ok((backend, events))
     }
@@ -115,6 +116,7 @@ impl GtkBackend {
             .iter()
             .map(|output| output.connector.clone())
             .collect();
+        self.column_output = None;
         if let Some(choice) = pick_column_monitor(&connectors, self.configured_monitor.as_deref()) {
             self.column_output = Some(outputs[choice.index].id);
             if choice.fallback {
@@ -157,16 +159,35 @@ impl SessionLockBackend for GtkBackend {
             self.select_column();
         }
         let window = gtk4::Window::builder()
-            .title("noir-lock spike")
+            .title("Noir Lock")
             .decorated(false)
             .build();
-        window.add_css_class("noir-lock-spike");
+        window.add_css_class("noir-lock");
         if self.column_output == Some(output.id) {
-            window.set_child(Some(&gtk4::Label::new(Some("noir-lock spike"))));
+            window.set_child(Some(self.field.widget()));
         }
         // The library assigns the lock-surface role and manages fullscreen sizing.
         self.instance.assign_window_to_monitor(&window, &monitor);
+        if self.column_output == Some(output.id) {
+            self.field.focus();
+        }
+        self.windows.insert(output.id, window);
         Ok(())
+    }
+
+    fn output_removed(&mut self, id: u32) {
+        let window = self.windows.remove(&id);
+        if self.column_output != Some(id) {
+            return;
+        }
+        if let Some(window) = window {
+            window.set_child(gtk4::Widget::NONE);
+        }
+        self.select_column();
+        if let Some(window) = self.column_output.and_then(|id| self.windows.get(&id)) {
+            window.set_child(Some(self.field.widget()));
+            self.field.focus();
+        }
     }
 
     fn request_unlock(&mut self) {

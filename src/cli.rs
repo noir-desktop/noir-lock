@@ -1,18 +1,16 @@
 use std::fmt;
 
-pub const USAGE: &str = "Usage: noir-lock [--monitor CONNECTOR] [--unlock-after SECONDS]
+pub const USAGE: &str = "Usage: noir-lock [--monitor CONNECTOR]
 
-Request a Wayland session lock for the spike.
-  --monitor CONNECTOR      Show the spike label on this output.
-  --unlock-after SECONDS   Unlock after confirmation and a positive delay.
+Lock the Wayland session until the owner authenticates with PAM.
+  --monitor CONNECTOR      Show the password field on this output.
   -h, --help               Show this help.
   -V, --version            Show the version.
 
-Example: noir-lock --monitor DP-1 --unlock-after 5";
+Example: noir-lock --monitor DP-1";
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Cli {
-    pub unlock_after: Option<u32>,
     pub monitor: Option<String>,
     pub help: bool,
     pub version: bool,
@@ -56,15 +54,6 @@ pub fn parse_args(args: &[String]) -> Result<Cli, CliError> {
                 }
                 cli.monitor = Some(name.into());
             }
-            ("--unlock-after", value) => {
-                cli.unlock_after = Some(
-                    value
-                        .or_else(|| args.next())
-                        .and_then(|seconds| seconds.parse::<std::num::NonZeroU32>().ok())
-                        .ok_or_else(bad_value)?
-                        .get(),
-                );
-            }
             _ => return Err(CliError::Unknown(argument.into())),
         }
     }
@@ -80,11 +69,24 @@ mod tests {
     }
 
     #[test]
-    fn parses_unlock_after_and_monitor() {
-        let cli = parse_args(&args(&["--unlock-after", "5", "--monitor", "DP-1"])).unwrap();
-        assert_eq!(cli.unlock_after, Some(5));
+    fn parses_monitor_and_help_defaults() {
+        let cli = parse_args(&args(&["--monitor", "DP-1"])).unwrap();
         assert_eq!(cli.monitor.as_deref(), Some("DP-1"));
         assert!(!cli.help);
+    }
+
+    #[test]
+    fn unlock_after_is_rejected() {
+        assert_eq!(
+            parse_args(&[concat!("--unlock", "-after").into(), "5".into()]),
+            Err(CliError::Unknown(concat!("--unlock", "-after").into()))
+        );
+    }
+
+    #[test]
+    fn monitor_flag_still_parses() {
+        let cli = parse_args(&["--monitor".into(), "DP-1".into()]).unwrap();
+        assert_eq!(cli.monitor.as_deref(), Some("DP-1"));
     }
 
     #[test]
@@ -101,9 +103,9 @@ mod tests {
     }
 
     #[test]
-    fn unlock_after_needs_a_number() {
+    fn monitor_needs_a_connector() {
         assert!(matches!(
-            parse_args(&args(&["--unlock-after", "x"])),
+            parse_args(&args(&["--monitor"])),
             Err(CliError::BadValue(_))
         ));
     }
@@ -115,15 +117,15 @@ mod validation_tests {
 
     #[test]
     fn missing_value_does_not_consume_another_flag() {
-        let args = ["--monitor".into(), "--unlock-after".into(), "5".into()];
+        let args = ["--monitor".into(), "--help".into()];
         assert!(matches!(parse_args(&args), Err(CliError::BadValue(_))));
     }
 
     #[test]
-    fn zero_seconds_is_not_a_useful_spike() {
+    fn unlock_after_with_an_inline_value_is_rejected() {
         assert!(matches!(
-            parse_args(&["--unlock-after=0".into()]),
-            Err(CliError::BadValue(_))
+            parse_args(&[concat!("--unlock", "-after=0").into()]),
+            Err(CliError::Unknown(_))
         ));
     }
 }

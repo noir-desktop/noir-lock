@@ -1,12 +1,19 @@
-use gtk4::glib;
+use gtk4::{glib, prelude::*};
+use noir_lock::auth::{AuthOutcome, Authenticator, Password};
+use noir_lock::auth_controller::{Action, AuthController, Submit};
 use noir_lock::cli::{Cli, USAGE, parse_args};
+use noir_lock::field_view::view_for;
 use noir_lock::gtk_backend::GtkBackend;
 use noir_lock::instance_lock::{self, Acquire};
+use noir_lock::pam_authenticator::PamAuthenticator;
+use noir_lock::password_field::PasswordField;
 use noir_lock::session_lock::{LockError, SessionLock, State};
-use std::cell::Cell;
+use std::cell::RefCell;
+use std::panic::{self, AssertUnwindSafe};
 use std::process::ExitCode;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::sync::mpsc;
+use std::thread;
 
 fn main() -> ExitCode {
     let args: Result<Vec<_>, _> = std::env::args_os()
@@ -53,41 +60,98 @@ fn run(cli: Cli) -> Result<(), LockError> {
 
     gtk4::init()
         .map_err(|error| LockError::Backend(format!("could not initialize GTK: {error}")))?;
-    let (backend, events) = GtkBackend::new(cli.monitor)?;
+    let context = glib::MainContext::default();
+    // Keep the context owned by GTK's thread so invoke never runs on the worker.
+    let _context_guard = context.acquire().map_err(|error| {
+        LockError::Backend(format!("could not acquire the GTK main context: {error}"))
+    })?;
+    let field = Rc::new(PasswordField::new());
+    field.widget().set_sensitive(false);
+    let (backend, events) = GtkBackend::new(cli.monitor, Rc::clone(&field))?;
     let mut lock = SessionLock::new(backend);
     lock.lock()?;
 
-    let context = glib::MainContext::default();
-    let timer_elapsed = Rc::new(Cell::new(false));
-    let mut unlock_after = cli.unlock_after;
+    let controller = Rc::new(RefCell::new(AuthController::new()));
+    let (results_tx, results_rx) = mpsc::channel();
+    let worker_context = context.clone();
+    let field_weak = Rc::downgrade(&field);
+    let submit_controller = Rc::clone(&controller);
+    field.connect_submit(move |password| {
+        let Some(field) = field_weak.upgrade() else {
+            return;
+        };
+        let submit = submit_controller.borrow_mut().submit_password(password);
+        field.apply(&view_for(submit_controller.borrow().state()));
+        if let Submit::Start(password) = submit {
+            let context = worker_context.clone();
+            let tx = results_tx.clone();
+            let spawned = thread::Builder::new()
+                .name("noir-lock-pam".into())
+                .spawn(move || {
+                    let result = authenticate(PamAuthenticator, password);
+                    context.invoke(move || {
+                        let _ = tx.send(result);
+                    });
+                });
+            if let Err(error) = spawned {
+                let _ = results_tx.send(AuthOutcome::Failed(format!(
+                    "could not start authentication worker: {error}"
+                )));
+            }
+        }
+    });
+
     loop {
         while let Some(event) = events.next_event() {
+            let previous = lock.state();
             lock.handle(event)?;
+            if previous == State::Locking && lock.state() == State::Locked {
+                field.widget().set_sensitive(true);
+                field.focus();
+            }
         }
         if lock.state() == State::Unlocked {
             return Ok(());
         }
-        if timer_elapsed.replace(false) {
-            lock.unlock()?;
-            continue;
-        }
-        if lock.state() == State::Locked
-            && let Some(seconds) = unlock_after.take()
-        {
-            let elapsed = timer_elapsed.clone();
-            let deadline = Instant::now() + Duration::from_secs(u64::from(seconds));
-            glib::timeout_add_seconds_local_once(seconds, move || {
-                let remaining = deadline.saturating_duration_since(Instant::now());
-                if remaining.is_zero() {
-                    elapsed.set(true);
-                } else {
-                    // GLib coalesces second-based timeouts and may fire early.
-                    glib::timeout_add_local_once(remaining + Duration::from_millis(1), move || {
-                        elapsed.set(true);
-                    });
+        if let Ok(result) = results_rx.try_recv() {
+            let action = controller.borrow_mut().finish(result);
+            match action {
+                Some(Action::Unlock) => {
+                    lock.unlock()?;
+                    continue;
                 }
-            });
+                Some(Action::ShowFailed(reason)) => eprintln!("error: {reason}"),
+                _ => {}
+            }
+            field.apply(&view_for(controller.borrow().state()));
         }
         context.iteration(true);
+    }
+}
+
+fn authenticate(mut authenticator: impl Authenticator, password: Password) -> AuthOutcome {
+    panic::catch_unwind(AssertUnwindSafe(|| authenticator.authenticate(password))).unwrap_or_else(
+        |_| AuthOutcome::Failed("authentication worker stopped unexpectedly".into()),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Panics;
+
+    impl Authenticator for Panics {
+        fn authenticate(&mut self, _: Password) -> AuthOutcome {
+            panic!("worker test fixture");
+        }
+    }
+
+    #[test]
+    fn a_panicking_worker_returns_a_fixed_failure() {
+        assert_eq!(
+            authenticate(Panics, Password::new("unit-test-fixture")),
+            AuthOutcome::Failed("authentication worker stopped unexpectedly".into())
+        );
     }
 }

@@ -52,6 +52,7 @@ pub trait SessionLockBackend {
     fn is_supported(&self) -> bool;
     fn request_lock(&mut self) -> Result<(), LockError>;
     fn cover(&mut self, output: &Output) -> Result<(), LockError>;
+    fn output_removed(&mut self, _id: u32) {}
     fn request_unlock(&mut self);
     fn outputs(&self) -> Vec<Output>;
 }
@@ -117,7 +118,10 @@ impl<B: SessionLockBackend> SessionLock<B> {
             {
                 self.cover(&output)?;
             }
-            LockEvent::OutputRemoved(id) => self.covered.retain(|covered| *covered != id),
+            LockEvent::OutputRemoved(id) => {
+                self.covered.retain(|covered| *covered != id);
+                self.backend.output_removed(id);
+            }
             _ => {}
         }
         Ok(())
@@ -169,6 +173,9 @@ mod tests {
             self.log.borrow_mut().push(format!("cover {}", output.id));
             Ok(())
         }
+        fn output_removed(&mut self, id: u32) {
+            self.log.borrow_mut().push(format!("remove {id}"));
+        }
         fn request_unlock(&mut self) {
             self.log.borrow_mut().push("unlock".into());
         }
@@ -216,6 +223,14 @@ mod tests {
         let (mut lock, _) = locked(vec![out(1)]);
         lock.handle(LockEvent::OutputAdded(out(3))).unwrap();
         assert_eq!(lock.covered(), &[1, 3]);
+    }
+
+    #[test]
+    fn removed_output_notifies_the_backend() {
+        let (mut lock, log) = locked(vec![out(1), out(2)]);
+        lock.handle(LockEvent::OutputRemoved(1)).unwrap();
+        assert_eq!(lock.covered(), &[2]);
+        assert!(log.borrow().contains(&"remove 1".to_string()));
     }
 
     #[test]

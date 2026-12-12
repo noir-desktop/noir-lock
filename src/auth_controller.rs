@@ -38,15 +38,19 @@ impl AuthController {
     }
 
     pub fn submit(&mut self, text: &str) -> Submit {
+        self.submit_password(Password::new(text))
+    }
+
+    pub fn submit_password(&mut self, password: Password) -> Submit {
         if matches!(self.state, AuthState::Verifying | AuthState::Approved) {
             return Submit::Ignored;
         }
-        if text.is_empty() {
+        if password.is_empty() {
             self.state = AuthState::Denied;
             return Submit::Rejected;
         }
         self.state = AuthState::Verifying;
-        Submit::Start(Password::new(text))
+        Submit::Start(password)
     }
 
     pub fn finish(&mut self, outcome: AuthOutcome) -> Option<Action> {
