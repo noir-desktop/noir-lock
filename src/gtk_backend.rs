@@ -1,3 +1,6 @@
+use crate::assets::Assets;
+use crate::backdrop::Backdrop;
+use crate::column::Column;
 use crate::monitor::pick_column_monitor;
 use crate::password_field::{PasswordField, install_styles};
 use crate::session_lock::{LockError, LockEvent, Output, SessionLockBackend};
@@ -48,13 +51,16 @@ pub struct GtkBackend {
     configured_monitor: Option<String>,
     column_output: Option<u32>,
     field: Rc<PasswordField>,
-    windows: HashMap<u32, gtk4::Window>,
+    assets: Rc<Assets>,
+    column: Rc<Column>,
+    windows: HashMap<u32, (gtk4::Window, gtk4::Overlay)>,
 }
 
 impl GtkBackend {
     pub fn new(
         configured_monitor: Option<String>,
         field: Rc<PasswordField>,
+        assets: Rc<Assets>,
     ) -> Result<(Self, LockEvents), LockError> {
         let display = gdk::Display::default()
             .ok_or_else(|| LockError::Backend("GTK display is unavailable".into()))?;
@@ -99,12 +105,15 @@ impl GtkBackend {
                 });
         });
 
+        let column = Rc::new(Column::new(&field, &assets));
         let backend = Self {
             instance,
             monitors,
             configured_monitor,
             column_output: None,
             field,
+            assets,
+            column,
             windows: HashMap::new(),
         };
         Ok((backend, events))
@@ -122,6 +131,14 @@ impl GtkBackend {
             if choice.fallback {
                 eprintln!("warning: requested connector is unavailable; using the first output");
             }
+        }
+    }
+
+    fn mount_window(&self, overlay: &gtk4::Overlay, is_column: bool) {
+        let backdrop = Backdrop::new(&self.assets);
+        overlay.set_child(Some(backdrop.widget()));
+        if is_column {
+            overlay.add_overlay(self.column.widget());
         }
     }
 }
@@ -173,29 +190,33 @@ impl SessionLockBackend for GtkBackend {
         });
         window.add_controller(keys);
         window.add_css_class("noir-lock");
-        if self.column_output == Some(output.id) {
-            window.set_child(Some(self.field.widget()));
-        }
+        let overlay = gtk4::Overlay::new();
+        let is_column = self.column_output == Some(output.id);
+        self.mount_window(&overlay, is_column);
+        window.set_child(Some(&overlay));
         // The library assigns the lock-surface role and manages fullscreen sizing.
         self.instance.assign_window_to_monitor(&window, &monitor);
         if self.column_output == Some(output.id) {
             self.field.focus();
         }
-        self.windows.insert(output.id, window);
+        self.windows.insert(output.id, (window, overlay));
         Ok(())
     }
 
     fn output_removed(&mut self, id: u32) {
-        let window = self.windows.remove(&id);
+        let removed = self.windows.remove(&id);
         if self.column_output != Some(id) {
             return;
         }
-        if let Some(window) = window {
+        if let Some((window, overlay)) = removed {
+            overlay.remove_overlay(self.column.widget());
             window.set_child(gtk4::Widget::NONE);
         }
         self.select_column();
-        if let Some(window) = self.column_output.and_then(|id| self.windows.get(&id)) {
-            window.set_child(Some(self.field.widget()));
+        if let Some(new_id) = self.column_output
+            && let Some((_, overlay)) = self.windows.get(&new_id)
+        {
+            self.mount_window(overlay, true);
             self.field.focus();
         }
     }

@@ -1,8 +1,14 @@
+pub mod assets;
 pub mod auth;
 pub mod auth_controller;
+pub mod backdrop;
 pub mod cli;
+pub mod clock;
+pub mod column;
+pub mod config;
 pub mod field_view;
 pub mod gtk_backend;
+pub mod identity;
 pub mod instance_lock;
 pub mod monitor;
 pub mod pam_authenticator;

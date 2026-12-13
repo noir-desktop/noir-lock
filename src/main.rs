@@ -1,7 +1,9 @@
 use gtk4::{glib, prelude::*};
+use noir_lock::assets::Assets;
 use noir_lock::auth::{AuthOutcome, Authenticator, Password};
 use noir_lock::auth_controller::{Action, AuthController, Submit};
 use noir_lock::cli::{Cli, USAGE, parse_args};
+use noir_lock::config;
 use noir_lock::field_view::view_for;
 use noir_lock::gtk_backend::GtkBackend;
 use noir_lock::instance_lock::{self, Acquire};
@@ -67,9 +69,11 @@ fn run(cli: Cli) -> Result<(), LockError> {
     })?;
     let field = Rc::new(PasswordField::new());
     field.widget().set_sensitive(false);
-    let (backend, events) = GtkBackend::new(cli.monitor, Rc::clone(&field))?;
+    let assets = Assets::new(config::load());
+    let (backend, events) = GtkBackend::new(cli.monitor, Rc::clone(&field), Rc::clone(&assets))?;
     let mut lock = SessionLock::new(backend);
     lock.lock()?;
+    assets.load_in_background();
 
     let controller = Rc::new(RefCell::new(AuthController::new()));
     let (results_tx, results_rx) = mpsc::channel();

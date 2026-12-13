@@ -80,3 +80,48 @@
     font-family: Inter, sans-serif;
     font-size: 14px;
 }
+
+.noir-backdrop-picture {
+    filter: blur(14px);
+}
+
+.noir-backdrop-dim {
+    background: rgba(11, 11, 12, 0.78);
+}
+
+.noir-avatar {
+    min-width: 158px;
+    min-height: 158px;
+    border-radius: 9999px;
+    background: #18181B;
+    border: 1px solid #222226;
+    color: #A1A1AA;
+}
+
+.noir-avatar-fallback {
+    color: #A1A1AA;
+}
+
+.noir-identity-name {
+    color: #F4F4F5;
+    font-family: Inter, sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.noir-clock {
+    color: #F4F4F5;
+    font-family: Inter, sans-serif;
+    font-size: 112px;
+    font-weight: 700;
+    /* Pango's ascent/descent makes line-height: 1 measure 136px; 0.82 yields 112px. */
+    line-height: 0.82;
+    letter-spacing: -0.02em;
+}
+
+.noir-date {
+    color: #F4F4F5;
+    font-family: Inter, sans-serif;
+    font-size: 18px;
+    font-weight: 500;
+}
