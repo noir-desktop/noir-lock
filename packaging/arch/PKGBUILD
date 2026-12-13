@@ -1,0 +1,30 @@
+# Maintainer: Fernando Moreira <nandomoreira.me@gmail.com>
+pkgname=noir-lock
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Fast, secure Wayland session locker built on ext-session-lock-v1 and PAM'
+arch=('x86_64')
+url=https://github.com/noir-desktop/noir-lock
+license=('MIT')
+depends=('gtk4' 'gtk4-layer-shell' 'pam')
+makedepends=('cargo' 'pkgconf')
+backup=('etc/pam.d/noir-lock')
+source=()
+sha256sums=()
+
+pkgver() {
+  grep '^version' "$startdir/../../Cargo.toml" | head -n 1 | cut -d '"' -f 2
+}
+
+build() {
+  cd "$startdir/../.."
+  cargo build --release --locked
+}
+
+package() {
+  cd "$startdir/../.."
+  install -Dm755 target/release/noir-lock "$pkgdir/usr/bin/noir-lock"
+  install -Dm644 packaging/pam.d/noir-lock "$pkgdir/etc/pam.d/noir-lock"
+  install -Dm644 packaging/systemd/noir-lock.service "$pkgdir/usr/lib/systemd/user/noir-lock.service"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/noir-lock/LICENSE"
+}
