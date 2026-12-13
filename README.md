@@ -39,6 +39,12 @@ sudo install -Dm644 packaging/pam.d/noir-lock /etc/pam.d/noir-lock
 sudo install -Dm644 packaging/systemd/noir-lock.service /usr/lib/systemd/user/noir-lock.service
 ```
 
+Or install the prebuilt Linux x86_64 files from a [release](https://github.com/noir-desktop/noir-lock/releases). You need `gtk4`, `gtk4-layer-shell` and `pam` installed. The tarball holds the binary, the PAM service and the systemd user unit at their final paths:
+
+```bash
+sudo tar -xzf noir-lock-linux-x86_64.tar.gz -C /
+```
+
 Start locking automatically with the observer, which locks on `loginctl lock-session` and before suspend:
 
 ```bash
