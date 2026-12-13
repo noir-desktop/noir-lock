@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-13
+
+First release. Alpha: it locks and unlocks on Umbriel and Niri, and has not been in daily use for long.
+
+### Added
+
+- Lock the Wayland session on every monitor with `ext-session-lock-v1`, through `gtk4-session-lock`, and keep it locked if the process dies.
+- Unlock only after PAM approves the password, through the `noir-lock` PAM service, with a worker thread, a wrong-password message and zeroed password memory.
+- Show a blurred wallpaper, a large clock and date, the avatar, the name and an accessible password field, as in the Noir design.
+- Fade the screen in and out, and skip the animations when the desktop turns them off.
+- Read the wallpaper, avatar, name and password field monitor from `~/.config/noir-lock/config.toml`. A missing or invalid file never prevents the lock.
+- Add `--monitor CONNECTOR` to choose the monitor that shows the password field. It overrides the `monitor` key of the config.
+- Add `--watch`, a logind observer that locks on `loginctl lock-session` and before suspend, with a sleep delay inhibitor, and a systemd user unit to run it.
+- Allow one lock instance at a time with a `flock` guard.
+- Add an Arch Linux `PKGBUILD` that installs the binary, the PAM service and the user unit.
+- Add Arch container CI (`fmt`, `clippy` and tests) and Dependabot.
+
+### Fixed
+
+- Route keyboard input across all lock surfaces and release focus before the password field is disabled.
+- Use the logind bus name for calls and signal subscriptions.
+
+### Security
+
+- Require a PAM approval to unlock, and fail closed on any PAM or config error.
+
+---
+
+[Unreleased]: https://github.com/noir-desktop/noir-lock/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/noir-desktop/noir-lock/releases/tag/v0.1.0
