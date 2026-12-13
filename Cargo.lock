@@ -610,6 +610,7 @@ dependencies = [
 name = "noir-lock"
 version = "0.1.0"
 dependencies = [
+ "gio",
  "gtk4",
  "gtk4-session-lock",
  "nix",
