@@ -28,7 +28,7 @@ gsettings reset org.gnome.desktop.interface enable-animations
 (or remove the `settings.ini` line).
 
 | # | Test | Result | Date |
-| 1 | Lock appears with backdrop and content fading in over about 300 ms |  |  |
-| 2 | Correct password fades the screen out over about 200 ms before the session returns; wrong password shows no exit fade |  |  |
-| 3 | With animations disabled the screen appears and disappears at once, and password behavior is unchanged |  |  |
-| 4 | Wrong password shows the error with no exit fade and the session stays locked |  |  |
+| 1 | Lock appears with backdrop and content fading in over about 300 ms | PASS | 2026-12-12 |
+| 2 | Correct password fades the screen out over about 200 ms before the session returns; wrong password shows no exit fade | PASS | 2026-12-12 |
+| 3 | With animations disabled the screen appears and disappears at once, and password behavior is unchanged | PASS | 2026-12-12 |
+| 4 | Wrong password shows the error with no exit fade and the session stays locked | PASS | 2026-12-12 |
