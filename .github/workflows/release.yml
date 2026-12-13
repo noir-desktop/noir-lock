@@ -1,0 +1,76 @@
+name: Release
+
+"on":
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and attach the binary to (for example v0.1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || (github.event.created && !github.event.deleted)
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    steps:
+      - name: Install build dependencies
+        run: pacman -Syu --noconfirm --needed base-devel git rust gtk4 gtk4-layer-shell pam pkgconf clang
+
+      - name: Check out tagged source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Package Linux x86_64 files
+        run: |
+          install -Dm755 target/release/noir-lock dist/usr/bin/noir-lock
+          install -Dm644 packaging/pam.d/noir-lock dist/etc/pam.d/noir-lock
+          install -Dm644 packaging/systemd/noir-lock.service dist/usr/lib/systemd/user/noir-lock.service
+          install -Dm644 LICENSE dist/usr/share/licenses/noir-lock/LICENSE
+          tar --owner=0 --group=0 -czf noir-lock-linux-x86_64.tar.gz -C dist usr etc
+
+      - name: Upload release package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: noir-lock-linux-x86_64
+          path: noir-lock-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: noir-lock-linux-x86_64
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          case "$RELEASE_TAG" in
+            v[0-9]*) ;;
+            *) echo "invalid release tag: $RELEASE_TAG" >&2; exit 1 ;;
+          esac
+          if gh release view --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload --repo "$GITHUB_REPOSITORY" --clobber \
+              -- "$RELEASE_TAG" noir-lock-linux-x86_64.tar.gz
+          else
+            gh release create --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+              -- "$RELEASE_TAG" noir-lock-linux-x86_64.tar.gz
+          fi
