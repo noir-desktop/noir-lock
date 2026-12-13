@@ -13,6 +13,6 @@ Fill `Result` with `PASS` or `FAIL` and `Date` with the test day.
 | 5 | Clock changes within one second of the minute turning over | PASS | 2026-12-12 |
 | 6 | Password field has keyboard focus as soon as the lock appears | PASS | 2026-12-12 |
 | 7 | Missing, invalid, and wallpaper-less configs still lock with defaults | PASS | 2026-12-12 |
-| 8 | `--monitor DP-1` with `monitor = "HDMI-A-1"` in the config shows the field on `DP-1` | PENDING | |
-| 9 | No flag with `monitor = "HDMI-A-1"` in the config shows the field on the configured monitor | PENDING | |
-| 10 | With `--watch` active, `loginctl lock-session` shows the field on the configured monitor | PENDING | |
+| 8 | `--monitor DP-1` with `monitor = "HDMI-A-1"` in the config shows the field on `DP-1` | PASS | 2026-12-13 |
+| 9 | No flag with `monitor = "HDMI-A-1"` in the config shows the field on the configured monitor | PASS | 2026-12-13 |
+| 10 | With `--watch` active, `loginctl lock-session` shows the field on the configured monitor | PASS | 2026-12-13 |
