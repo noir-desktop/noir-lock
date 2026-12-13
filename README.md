@@ -16,7 +16,7 @@ It is built for the [Noir Desktop](https://github.com/noir-desktop) setup, and i
 
 - Covers every monitor, and keeps the session locked if the locker process dies.
 - Unlocks only after PAM accepts the password. There is no other unlock path.
-- Shows a blurred, dimmed wallpaper, a large clock, your avatar and your name.
+- Shows a blurred, dimmed wallpaper (or a sharp, dimmed one with `blur = false`), a large clock, your avatar and your name.
 - Fades in and out, and skips the animations when the desktop turns them off.
 - Never fails to lock because of a bad config or a missing image.
 
@@ -98,6 +98,7 @@ Every key is optional. Copy [`docs/config.example.toml`](docs/config.example.tom
 | Key | Default | Effect |
 | --- | --- | --- |
 | `wallpaper` | none (solid dark background) | An image, or a folder of images, shown blurred and dimmed on every monitor. With a folder, the lock picks a random image each time it starts. |
+| `blur` | `true` | `false` removes the blur and leaves only the translucent dark layer over a sharp wallpaper. A sharp wallpaper loads up to 3840 px wide instead of 1000 px. |
 | `avatar` | `~/.face`, then a neutral icon | Photo shown in a 160 px circle. |
 | `name` | system account name | Name shown under the photo. |
 | `monitor` | first monitor | Output that shows the password field. `--monitor` overrides this key. |

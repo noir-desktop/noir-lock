@@ -12,6 +12,10 @@
 # background.
 # wallpaper = "~/Pictures/lock-wallpapers"
 
+# Blur the wallpaper behind the dark layer (default: true). Set it to false to
+# remove the blur and keep only the translucent dark layer over a sharp image.
+# blur = false
+
 # Square-ish portrait shown in a 160 px circle above the name.
 # Without it, ~/.face is tried, then a neutral icon.
 # avatar = "~/Pictures/me.jpg"
