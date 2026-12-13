@@ -94,6 +94,7 @@ Every key is optional. Copy [`docs/config.example.toml`](docs/config.example.tom
 | `wallpaper` | none (solid dark background) | Image shown blurred and dimmed on every monitor. |
 | `avatar` | `~/.face`, then a neutral icon | Photo shown in a 160 px circle. |
 | `name` | system account name | Name shown under the photo. |
+| `monitor` | first monitor | Output that shows the password field. `--monitor` overrides this key. |
 
 Paths starting with `~` expand to your home directory. A missing or invalid file, or an unreadable image, falls back to the defaults and never prevents the lock.
 
