@@ -1,4 +1,5 @@
 use crate::config::{self, Config};
+use crate::wallpapers;
 use gtk4::{gdk, gdk_pixbuf, gio, glib, prelude::*};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -60,11 +61,17 @@ impl Assets {
         if let Some(path) = self.config.wallpaper.clone() {
             let this = Rc::clone(self);
             glib::spawn_future_local(async move {
-                let bytes = gio::spawn_blocking(move || read_regular_file(&path))
-                    .await
-                    .ok()
-                    .flatten();
+                let bytes = gio::spawn_blocking(move || {
+                    wallpapers::resolve(&path, wallpapers::random_seed())
+                        .and_then(|file| read_regular_file(&file))
+                })
+                .await
+                .ok()
+                .flatten();
                 let Some(bytes) = bytes else {
+                    eprintln!(
+                        "warning: ignoring lock wallpaper; no readable image found; using the default"
+                    );
                     return;
                 };
                 if let Some(texture) = texture_from_bytes(&bytes, MAX_WALLPAPER_WIDTH) {
