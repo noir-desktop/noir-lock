@@ -2,7 +2,7 @@
 
 A fast, secure Wayland session locker written in Rust, built on `ext-session-lock-v1` and PAM.
 
-> **Status: alpha.** Locking, PAM unlock, the lock screen and the fade animations work. The `--watch` observer (lock before suspend) and `loginctl lock-session` support are not wired yet. Do not rely on it as your only lock until you have tested it on your own setup.
+> **Status: alpha.** Locking, PAM unlock, the lock screen, the fade animations and the `--watch` observer (lock on `loginctl lock-session` and before suspend) work. Do not rely on it as your only lock until you have tested it on your own setup.
 
 ![noir-lock running: blurred wallpaper, large clock, date, avatar, name and a password field](docs/screenshot.png)
 
@@ -22,22 +22,30 @@ It is built for the [Noir Desktop](https://github.com/noir-desktop) setup, and i
 
 ## Install
 
-Requires Rust 1.93+, GTK 4.10+, `gtk4-layer-shell` 1.3, the PAM development headers and `clang` (used by the PAM bindings). On Arch Linux:
-
-```bash
-sudo pacman -S --needed gtk4 gtk4-layer-shell pam clang
-```
-
-Build and install the binary, then install the PAM service. The service needs root, and the lock cannot unlock without it:
+On Arch Linux, build the `noir-lock` package from this repository. The package installs the binary, the PAM service, the systemd user unit and the license. Installing the PAM service needs root, and the lock cannot unlock without it:
 
 ```bash
 git clone https://github.com/noir-desktop/noir-lock
-cd noir-lock
-cargo install --path . --locked
-sudo install -Dm644 packaging/pam.d/noir-lock /etc/pam.d/noir-lock
+cd noir-lock/packaging/arch
+makepkg -si
 ```
 
-Before you rely on it, open a second TTY (`Ctrl+Alt+F3`) and log in there, so you can recover if something goes wrong. See [the manual PAM test](docs/pam-manual-test.md).
+Without a package manager, build with Rust 1.93+ and install by hand. You need GTK 4.10+, `gtk4-layer-shell` 1.3, the PAM development headers and `clang`:
+
+```bash
+cargo build --release --locked
+sudo install -Dm755 target/release/noir-lock /usr/bin/noir-lock
+sudo install -Dm644 packaging/pam.d/noir-lock /etc/pam.d/noir-lock
+sudo install -Dm644 packaging/systemd/noir-lock.service /usr/lib/systemd/user/noir-lock.service
+```
+
+Start locking automatically with the observer, which locks on `loginctl lock-session` and before suspend:
+
+```bash
+systemctl --user enable --now noir-lock.service
+```
+
+Before you rely on it, open a second TTY (`Ctrl+Alt+F3`) and log in there, so you can recover if something goes wrong. See [the manual PAM test](docs/pam-manual-test.md) and [Recovery](#recovery) below.
 
 ## Usage
 
@@ -51,7 +59,7 @@ The lock covers all monitors and focuses the password field. Type your password 
 | --- | --- |
 | `--monitor CONNECTOR` | Show the password field on this output (for example `DP-1`). Other outputs show only the background. |
 | `--notify-locked` | Print `locked` once the session is locked. |
-| `--watch` | Not wired yet. Reserved for locking before suspend. |
+| `--watch` | Run the observer: lock on `loginctl lock-session` and before suspend (no window). |
 | `-h`, `--help` | Show the help. |
 | `-V`, `--version` | Show the version. |
 
@@ -64,6 +72,18 @@ binds {
     Mod+L { spawn "noir-lock"; }
 }
 ```
+
+The three triggers are the `noir-lock` command, `loginctl lock-session` and suspend, the last two handled by the observer (`noir-lock.service`).
+
+## Recovery
+
+If the lock screen stays up with no password field, switch to a TTY with `Ctrl+Alt+F3`, log in and kill the locker:
+
+```bash
+kill "$(pidof noir-lock)"
+```
+
+The compositor keeps the session locked (that is the `ext-session-lock-v1` contract). A new `noir-lock` instance recovers the session, so run it again from your graphical session and unlock with your password. If that fails, restart the compositor from the TTY.
 
 ## Configuration
 
@@ -91,11 +111,11 @@ The manual runbooks for a real session are in [`docs/`](docs/).
 
 - **Authentication:** the password goes only to PAM, through the `noir-lock` service, in a separate thread. The service uses `pam_unix` only, so there is no `faillock` lockout. The password is zeroed in memory after the attempt and is never logged or written to disk.
 - **Fail closed:** a PAM error, a wrong password or an unreadable config never unlocks the session. If the process is killed, the compositor keeps the session locked (that is the `ext-session-lock-v1` contract). Recover from a TTY (`Ctrl+Alt+F3`), then log in and run `noir-lock` again or restart the compositor.
-- **Boundaries:** it makes no network calls. It reads its config file, the images that file names and `~/.face`. The single-instance guard is a lock file in `$XDG_RUNTIME_DIR`. The `--watch` observer (in progress) talks to logind over the system D-Bus and starts another `noir-lock` process; nothing else spawns a command.
+- **Boundaries:** it makes no network calls. It reads its config file, the images that file names and `~/.face`. The single-instance guard is a lock file in `$XDG_RUNTIME_DIR`. The `--watch` observer talks to logind over the system D-Bus and starts another `noir-lock` process; nothing else spawns a command.
 - **Root:** installing `/etc/pam.d/noir-lock` needs root. The binary runs as your user.
 - **Limitation:** it is an alpha written by one person and has had no external audit.
 
-To report a vulnerability, email the address on the maintainer's GitHub profile. Do not open a public issue with exploit details.
+To report a vulnerability, use the private vulnerability reporting on GitHub (the Security tab, "Report a vulnerability"). Do not open a public issue with exploit details.
 
 ## Contributing
 
