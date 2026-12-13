@@ -1,6 +1,6 @@
 # noir-lock
 
-A small Wayland session locker with a blurred wallpaper, a large clock and one password field.
+A fast, secure Wayland session locker written in Rust, built on `ext-session-lock-v1` and PAM.
 
 > **Status: alpha.** Locking, PAM unlock, the lock screen and the fade animations work. The `--watch` observer (lock before suspend) and `loginctl lock-session` support are not wired yet. Do not rely on it as your only lock until you have tested it on your own setup.
 
