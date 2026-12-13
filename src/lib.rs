@@ -15,5 +15,6 @@ pub mod motion;
 pub mod pam_authenticator;
 pub mod password_field;
 pub mod session_lock;
+pub mod wallpapers;
 pub mod watch;
 pub mod watcher;
