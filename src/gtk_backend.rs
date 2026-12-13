@@ -2,9 +2,10 @@ use crate::assets::Assets;
 use crate::backdrop::Backdrop;
 use crate::column::Column;
 use crate::monitor::pick_column_monitor;
+use crate::motion::{Durations, motion_css};
 use crate::password_field::{PasswordField, install_styles};
 use crate::session_lock::{LockError, LockEvent, Output, SessionLockBackend};
-use gtk4::{gdk, prelude::*};
+use gtk4::{gdk, glib, prelude::*};
 use gtk4_session_lock::Instance;
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
@@ -61,6 +62,7 @@ impl GtkBackend {
         configured_monitor: Option<String>,
         field: Rc<PasswordField>,
         assets: Rc<Assets>,
+        durations: Durations,
     ) -> Result<(Self, LockEvents), LockError> {
         let display = gdk::Display::default()
             .ok_or_else(|| LockError::Backend("GTK display is unavailable".into()))?;
@@ -71,6 +73,7 @@ impl GtkBackend {
         }
 
         install_styles(&display);
+        install_motion_styles(&display, durations);
 
         let instance = Instance::new();
         let events = LockEvents::default();
@@ -133,7 +136,19 @@ impl GtkBackend {
             }
         }
     }
+}
 
+fn install_motion_styles(display: &gdk::Display, durations: Durations) {
+    let provider = gtk4::CssProvider::new();
+    provider.load_from_data(&motion_css(durations));
+    gtk4::style_context_add_provider_for_display(
+        display,
+        &provider,
+        gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+    );
+}
+
+impl GtkBackend {
     fn mount_window(&self, overlay: &gtk4::Overlay, is_column: bool) {
         let backdrop = Backdrop::new(&self.assets);
         overlay.set_child(Some(backdrop.widget()));
@@ -191,6 +206,19 @@ impl SessionLockBackend for GtkBackend {
         window.add_controller(keys);
         window.add_css_class("noir-lock");
         let overlay = gtk4::Overlay::new();
+        // Start transparent; `noir-visible` fades it in once mapped.
+        // If the animation (or the CSS) fails, the idle callback below
+        // still adds the class, so the content always becomes visible.
+        overlay.add_css_class("noir-fade");
+        let faded = overlay.downgrade();
+        window.connect_map(move |_| {
+            let faded = faded.clone();
+            glib::idle_add_local_once(move || {
+                if let Some(faded) = faded.upgrade() {
+                    faded.add_css_class("noir-visible");
+                }
+            });
+        });
         let is_column = self.column_output == Some(output.id);
         self.mount_window(&overlay, is_column);
         window.set_child(Some(&overlay));

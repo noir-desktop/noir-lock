@@ -7,6 +7,7 @@ use noir_lock::config;
 use noir_lock::field_view::view_for;
 use noir_lock::gtk_backend::GtkBackend;
 use noir_lock::instance_lock::{self, Acquire};
+use noir_lock::motion;
 use noir_lock::pam_authenticator::PamAuthenticator;
 use noir_lock::password_field::PasswordField;
 use noir_lock::session_lock::{LockError, SessionLock, State};
@@ -70,7 +71,13 @@ fn run(cli: Cli) -> Result<(), LockError> {
     let field = Rc::new(PasswordField::new());
     field.widget().set_sensitive(false);
     let assets = Assets::new(config::load());
-    let (backend, events) = GtkBackend::new(cli.monitor, Rc::clone(&field), Rc::clone(&assets))?;
+    let durations = motion::durations(motion::animations_enabled());
+    let (backend, events) = GtkBackend::new(
+        cli.monitor,
+        Rc::clone(&field),
+        Rc::clone(&assets),
+        durations,
+    )?;
     let mut lock = SessionLock::new(backend);
     lock.lock()?;
     assets.load_in_background();
