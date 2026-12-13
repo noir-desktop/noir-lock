@@ -1,0 +1,13 @@
+[Unit]
+Description=Noir lock observer (locks on loginctl and before suspend)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/noir-lock --watch
+Restart=always
+RestartSec=1
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target
