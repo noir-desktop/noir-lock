@@ -249,6 +249,12 @@ impl SessionLockBackend for GtkBackend {
         }
     }
 
+    fn begin_exit(&mut self) {
+        for (_, overlay) in self.windows.values() {
+            overlay.add_css_class("noir-leaving");
+        }
+    }
+
     fn request_unlock(&mut self) {
         self.instance.unlock();
     }

@@ -11,7 +11,7 @@ use noir_lock::motion;
 use noir_lock::pam_authenticator::PamAuthenticator;
 use noir_lock::password_field::PasswordField;
 use noir_lock::session_lock::{LockError, SessionLock, State};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::panic::{self, AssertUnwindSafe};
 use std::process::ExitCode;
 use std::rc::Rc;
@@ -112,6 +112,9 @@ fn run(cli: Cli) -> Result<(), LockError> {
         }
     });
 
+    // Set by a one-shot timer after the exit fade; the loop below then
+    // releases the session on the GTK thread that owns it.
+    let exit_pending = Rc::new(Cell::new(false));
     loop {
         while let Some(event) = events.next_event() {
             let previous = lock.state();
@@ -121,6 +124,9 @@ fn run(cli: Cli) -> Result<(), LockError> {
                 field.focus();
             }
         }
+        if exit_pending.take() {
+            lock.unlock()?;
+        }
         if lock.state() == State::Unlocked {
             return Ok(());
         }
@@ -128,7 +134,16 @@ fn run(cli: Cli) -> Result<(), LockError> {
             let action = controller.borrow_mut().finish(result);
             match action {
                 Some(Action::Unlock) => {
-                    lock.unlock()?;
+                    lock.begin_exit();
+                    if durations.exit_ms == 0 {
+                        lock.unlock()?;
+                    } else {
+                        let pending = Rc::clone(&exit_pending);
+                        glib::timeout_add_local_once(
+                            std::time::Duration::from_millis(durations.exit_ms.into()),
+                            move || pending.set(true),
+                        );
+                    }
                     continue;
                 }
                 Some(Action::ShowFailed(reason)) => eprintln!("error: {reason}"),

@@ -53,6 +53,9 @@ pub trait SessionLockBackend {
     fn request_lock(&mut self) -> Result<(), LockError>;
     fn cover(&mut self, output: &Output) -> Result<(), LockError>;
     fn output_removed(&mut self, _id: u32) {}
+    /// Starts the exit fade on every covered window. The session stays
+    /// locked; call [`SessionLock::unlock`] after the fade to release it.
+    fn begin_exit(&mut self);
     fn request_unlock(&mut self);
     fn outputs(&self) -> Vec<Output>;
 }
@@ -138,6 +141,13 @@ impl<B: SessionLockBackend> SessionLock<B> {
         Ok(())
     }
 
+    pub fn begin_exit(&mut self) {
+        if self.state != State::Locked {
+            return;
+        }
+        self.backend.begin_exit();
+    }
+
     pub fn unlock(&mut self) -> Result<(), LockError> {
         if self.state != State::Locked {
             return Err(LockError::NotLocked);
@@ -175,6 +185,9 @@ mod tests {
         }
         fn output_removed(&mut self, id: u32) {
             self.log.borrow_mut().push(format!("remove {id}"));
+        }
+        fn begin_exit(&mut self) {
+            self.log.borrow_mut().push("begin_exit".into());
         }
         fn request_unlock(&mut self) {
             self.log.borrow_mut().push("unlock".into());
@@ -258,6 +271,23 @@ mod tests {
         let (mut lock, _) = locked(vec![out(1)]);
         lock.handle(LockEvent::Unlocked).unwrap();
         assert_eq!(lock.state(), State::Locked);
+    }
+
+    #[test]
+    fn begin_exit_notifies_the_backend_but_stays_locked() {
+        let (mut lock, log) = locked(vec![out(1)]);
+        lock.begin_exit();
+        assert_eq!(lock.state(), State::Locked);
+        assert!(log.borrow().contains(&"begin_exit".to_string()));
+    }
+
+    #[test]
+    fn begin_exit_outside_locked_is_ignored() {
+        let (backend, log) = fake(vec![out(1)]);
+        let mut lock = SessionLock::new(backend);
+        lock.lock().unwrap();
+        lock.begin_exit();
+        assert!(!log.borrow().contains(&"begin_exit".to_string()));
     }
 
     #[test]
