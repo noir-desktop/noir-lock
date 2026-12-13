@@ -6,6 +6,11 @@
 # Full-size image shown blurred and dimmed behind the clock on every monitor.
 # Without it, every monitor keeps the solid dark background.
 # wallpaper = "~/Pictures/wallpaper.jpg"
+#
+# Or a folder of png, jpg, jpeg and webp files: the lock picks one at random
+# each time it starts. A folder with no readable image keeps the solid dark
+# background.
+# wallpaper = "~/Pictures/lock-wallpapers"
 
 # Square-ish portrait shown in a 160 px circle above the name.
 # Without it, ~/.face is tried, then a neutral icon.

@@ -97,10 +97,12 @@ Every key is optional. Copy [`docs/config.example.toml`](docs/config.example.tom
 
 | Key | Default | Effect |
 | --- | --- | --- |
-| `wallpaper` | none (solid dark background) | Image shown blurred and dimmed on every monitor. |
+| `wallpaper` | none (solid dark background) | An image, or a folder of images, shown blurred and dimmed on every monitor. With a folder, the lock picks a random image each time it starts. |
 | `avatar` | `~/.face`, then a neutral icon | Photo shown in a 160 px circle. |
 | `name` | system account name | Name shown under the photo. |
 | `monitor` | first monitor | Output that shows the password field. `--monitor` overrides this key. |
+
+A wallpaper folder counts `png`, `jpg`, `jpeg` and `webp` files, in any letter case, skips hidden files and subfolders, and looks at the first 512 names in alphabetical order. A folder with no readable image gives the solid dark background and a warning on stderr.
 
 Paths starting with `~` expand to your home directory. A missing or invalid file, or an unreadable image, falls back to the defaults and never prevents the lock.
 
@@ -118,7 +120,7 @@ The manual runbooks for a real session are in [`docs/`](docs/).
 
 - **Authentication:** the password goes only to PAM, through the `noir-lock` service, in a separate thread. The service uses `pam_unix` only, so there is no `faillock` lockout. The password is zeroed in memory after the attempt and is never logged or written to disk.
 - **Fail closed:** a PAM error, a wrong password or an unreadable config never unlocks the session. If the process is killed, the compositor keeps the session locked (that is the `ext-session-lock-v1` contract). Recover from a TTY (`Ctrl+Alt+F3`), then log in and run `noir-lock` again or restart the compositor.
-- **Boundaries:** it makes no network calls. It reads its config file, the images that file names and `~/.face`. The single-instance guard is a lock file in `$XDG_RUNTIME_DIR`. The `--watch` observer talks to logind over the system D-Bus and starts another `noir-lock` process; nothing else spawns a command.
+- **Boundaries:** it makes no network calls. It reads its config file, the images that file names (when `wallpaper` is a folder, the image files in that folder) and `~/.face`. The single-instance guard is a lock file in `$XDG_RUNTIME_DIR`. The `--watch` observer talks to logind over the system D-Bus and starts another `noir-lock` process; nothing else spawns a command.
 - **Root:** installing `/etc/pam.d/noir-lock` needs root. The binary runs as your user.
 - **Limitation:** it is an alpha written by one person and has had no external audit.
 
