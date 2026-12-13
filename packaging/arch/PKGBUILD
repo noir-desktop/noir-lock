@@ -1,6 +1,6 @@
 # Maintainer: Fernando Moreira <nandomoreira.me@gmail.com>
 pkgname=noir-lock
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='Fast, secure Wayland session locker built on ext-session-lock-v1 and PAM'
 arch=('x86_64')
