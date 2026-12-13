@@ -4,7 +4,7 @@ A fast, secure Wayland session locker written in Rust, built on `ext-session-loc
 
 > **Status: alpha.** Locking, PAM unlock, the lock screen, the fade animations and the `--watch` observer (lock on `loginctl lock-session` and before suspend) work. Do not rely on it as your only lock until you have tested it on your own setup.
 
-![noir-lock running: blurred wallpaper, large clock, date, avatar, name and a password field](docs/screenshot.png)
+![noir-lock running: a dimmed honeycomb wallpaper, large clock, date, avatar, name and a password field](docs/screenshot.png)
 
 ## Why
 
