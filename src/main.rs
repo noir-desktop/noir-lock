@@ -11,6 +11,7 @@ use noir_lock::motion;
 use noir_lock::pam_authenticator::PamAuthenticator;
 use noir_lock::password_field::PasswordField;
 use noir_lock::session_lock::{LockError, SessionLock, State};
+use noir_lock::watch;
 use std::cell::{Cell, RefCell};
 use std::panic::{self, AssertUnwindSafe};
 use std::process::ExitCode;
@@ -46,6 +47,9 @@ fn main() -> ExitCode {
 }
 
 fn run(cli: Cli) -> Result<(), LockError> {
+    if cli.watch {
+        return watch::run();
+    }
     let _instance_guard = match instance_lock::default_path() {
         Some(path) => match instance_lock::acquire_at(&path) {
             Ok(Acquire::Acquired(guard)) => Some(guard),
@@ -115,6 +119,8 @@ fn run(cli: Cli) -> Result<(), LockError> {
     // Set by a one-shot timer after the exit fade; the loop below then
     // releases the session on the GTK thread that owns it.
     let exit_pending = Rc::new(Cell::new(false));
+    // Set once `--notify-locked` prints, so the observer sees one line.
+    let mut notified = false;
     loop {
         while let Some(event) = events.next_event() {
             let previous = lock.state();
@@ -122,6 +128,14 @@ fn run(cli: Cli) -> Result<(), LockError> {
             if previous == State::Locking && lock.state() == State::Locked {
                 field.widget().set_sensitive(true);
                 field.focus();
+                if cli.notify_locked && !notified {
+                    notified = true;
+                    println!("locked");
+                    // The observer reads a pipe, where stdout is block
+                    // buffered: flush so the line arrives right away. A dead
+                    // reader must never unlock the session, so ignore errors.
+                    let _ = std::io::Write::flush(&mut std::io::stdout());
+                }
             }
         }
         if exit_pending.take() {

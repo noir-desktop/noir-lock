@@ -4,6 +4,8 @@ pub const USAGE: &str = "Usage: noir-lock [--monitor CONNECTOR]
 
 Lock the Wayland session until the owner authenticates with PAM.
   --monitor CONNECTOR      Show the password field on this output.
+  --watch                  Watch logind and lock before suspend (no window).
+  --notify-locked          Print \"locked\" once the session is locked.
   -h, --help               Show this help.
   -V, --version            Show the version.
 
@@ -14,12 +16,15 @@ pub struct Cli {
     pub monitor: Option<String>,
     pub help: bool,
     pub version: bool,
+    pub watch: bool,
+    pub notify_locked: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum CliError {
     Unknown(String),
     BadValue(String),
+    Conflict(String),
 }
 
 impl fmt::Display for CliError {
@@ -27,6 +32,7 @@ impl fmt::Display for CliError {
         match self {
             Self::Unknown(flag) => write!(formatter, "unknown argument {flag:?}"),
             Self::BadValue(flag) => write!(formatter, "missing or invalid value for {flag}"),
+            Self::Conflict(flag) => write!(formatter, "cannot combine --watch with {flag}"),
         }
     }
 }
@@ -43,6 +49,8 @@ pub fn parse_args(args: &[String]) -> Result<Cli, CliError> {
         match (flag, same_arg) {
             ("-h" | "--help", None) => cli.help = true,
             ("-V" | "--version", None) => cli.version = true,
+            ("--watch", None) => cli.watch = true,
+            ("--notify-locked", None) => cli.notify_locked = true,
             ("--", None) if args.len() == 0 => break,
             ("--monitor", value) => {
                 let name = value.or_else(|| args.next()).ok_or_else(bad_value)?;
@@ -55,6 +63,14 @@ pub fn parse_args(args: &[String]) -> Result<Cli, CliError> {
                 cli.monitor = Some(name.into());
             }
             _ => return Err(CliError::Unknown(argument.into())),
+        }
+    }
+    if cli.watch {
+        if cli.monitor.is_some() {
+            return Err(CliError::Conflict("--monitor".into()));
+        }
+        if cli.notify_locked {
+            return Err(CliError::Conflict("--notify-locked".into()));
         }
     }
     Ok(cli)
@@ -108,6 +124,36 @@ mod tests {
             parse_args(&args(&["--monitor"])),
             Err(CliError::BadValue(_))
         ));
+    }
+
+    #[test]
+    fn watch_flag_is_parsed() {
+        assert!(parse_args(&args(&["--watch"])).unwrap().watch);
+    }
+
+    #[test]
+    fn notify_locked_flag_is_parsed() {
+        assert!(
+            parse_args(&args(&["--notify-locked"]))
+                .unwrap()
+                .notify_locked
+        );
+    }
+
+    #[test]
+    fn watch_conflicts_with_monitor() {
+        assert_eq!(
+            parse_args(&args(&["--watch", "--monitor", "DP-1"])),
+            Err(CliError::Conflict("--monitor".into()))
+        );
+    }
+
+    #[test]
+    fn watch_conflicts_with_notify_locked() {
+        assert_eq!(
+            parse_args(&args(&["--watch", "--notify-locked"])),
+            Err(CliError::Conflict("--notify-locked".into()))
+        );
     }
 }
 
