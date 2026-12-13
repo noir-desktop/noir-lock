@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
+### Added
+
+- Accept a folder in the `wallpaper` config key: the lock picks a random `png`, `jpg`, `jpeg` or `webp` image from it each time it starts, with no new dependency. A folder with no readable image keeps the solid dark background and warns on stderr.
+- Add a `blur` config key. `blur = false` removes the blur and leaves only the translucent dark layer over a sharp wallpaper, which then loads up to 3840 px wide instead of 1000 px.
+- Attach the Linux binary and the PAM files to each GitHub release from CI, and document the release tarball install.
+
+### Changed
+
+- Replace the README screenshot with the sharp honeycomb wallpaper.
+
 ## [0.1.0] - 2026-12-13
 
 First release. Alpha: it locks and unlocks on Umbriel and Niri, and has not been in daily use for long.
@@ -34,5 +46,6 @@ First release. Alpha: it locks and unlocks on Umbriel and Niri, and has not been
 
 ---
 
-[Unreleased]: https://github.com/noir-desktop/noir-lock/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/noir-desktop/noir-lock/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/noir-desktop/noir-lock/releases/tag/v0.2.0
 [0.1.0]: https://github.com/noir-desktop/noir-lock/releases/tag/v0.1.0
