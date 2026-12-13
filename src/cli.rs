@@ -1,9 +1,10 @@
+use crate::monitor::is_valid_connector;
 use std::fmt;
 
 pub const USAGE: &str = "Usage: noir-lock [--monitor CONNECTOR]
 
 Lock the Wayland session until the owner authenticates with PAM.
-  --monitor CONNECTOR      Show the password field on this output.
+  --monitor CONNECTOR      Show the password field on this output. Overrides the monitor key of config.toml.
   --watch                  Watch logind and lock before suspend (no window).
   --notify-locked          Print \"locked\" once the session is locked.
   -h, --help               Show this help.
@@ -54,10 +55,7 @@ pub fn parse_args(args: &[String]) -> Result<Cli, CliError> {
             ("--", None) if args.len() == 0 => break,
             ("--monitor", value) => {
                 let name = value.or_else(|| args.next()).ok_or_else(bad_value)?;
-                if name.is_empty()
-                    || name.starts_with('-')
-                    || !name.bytes().all(|byte| byte.is_ascii_graphic())
-                {
+                if !is_valid_connector(name) {
                     return Err(bad_value());
                 }
                 cli.monitor = Some(name.into());
@@ -103,6 +101,11 @@ mod tests {
     fn monitor_flag_still_parses() {
         let cli = parse_args(&["--monitor".into(), "DP-1".into()]).unwrap();
         assert_eq!(cli.monitor.as_deref(), Some("DP-1"));
+    }
+
+    #[test]
+    fn usage_mentions_the_config_key() {
+        assert!(USAGE.contains("Overrides the monitor key of config.toml."));
     }
 
     #[test]

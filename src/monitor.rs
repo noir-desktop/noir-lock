@@ -1,3 +1,11 @@
+pub fn is_valid_connector(name: &str) -> bool {
+    !name.is_empty() && !name.starts_with('-') && name.bytes().all(|byte| byte.is_ascii_graphic())
+}
+
+pub fn resolve_monitor(flag: Option<String>, config: Option<String>) -> Option<String> {
+    flag.or(config)
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct ColumnChoice {
     pub index: usize,
@@ -63,5 +71,35 @@ mod tests {
     #[test]
     fn no_monitors_gives_none() {
         assert_eq!(pick_column_monitor(&[], Some("DP-1")), None);
+    }
+
+    #[test]
+    fn flag_wins_over_config() {
+        assert_eq!(
+            resolve_monitor(Some("DP-1".into()), Some("HDMI-A-1".into())),
+            Some("DP-1".into())
+        );
+    }
+
+    #[test]
+    fn config_without_flag() {
+        assert_eq!(
+            resolve_monitor(None, Some("HDMI-A-1".into())),
+            Some("HDMI-A-1".into())
+        );
+    }
+
+    #[test]
+    fn neither_is_none() {
+        assert_eq!(resolve_monitor(None, None), None);
+    }
+
+    #[test]
+    fn connector_rule_matches_the_flag() {
+        assert!(is_valid_connector("HDMI-A-1"));
+        assert!(is_valid_connector("DP-1"));
+        assert!(!is_valid_connector(""));
+        assert!(!is_valid_connector("--x"));
+        assert!(!is_valid_connector("DP 1"));
     }
 }

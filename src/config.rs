@@ -1,3 +1,4 @@
+use crate::monitor::is_valid_connector;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -5,6 +6,7 @@ pub struct Config {
     pub wallpaper: Option<PathBuf>,
     pub avatar: Option<PathBuf>,
     pub name: Option<String>,
+    pub monitor: Option<String>,
 }
 
 fn resolve_path(raw: &str, home: &Path) -> Option<PathBuf> {
@@ -80,10 +82,24 @@ pub fn parse(text: &str, home: &Path) -> Config {
         }
     }
 
+    let monitor = match get_str("monitor") {
+        Some(Some(raw)) => {
+            if is_valid_connector(&raw) {
+                Some(raw)
+            } else {
+                eprintln!("warning: ignoring invalid lock config value for `monitor`");
+                None
+            }
+        }
+        Some(None) => None,
+        None => None,
+    };
+
     Config {
         wallpaper,
         avatar,
         name,
+        monitor,
     }
 }
 
@@ -257,6 +273,29 @@ mod tests {
             config_path(Some("relativa"), &home()),
             home().join(".config/noir-lock/config.toml")
         );
+    }
+
+    #[test]
+    fn monitor_key_is_read() {
+        let config = parse("monitor = \"HDMI-A-1\"", &home());
+        assert_eq!(config.monitor.as_deref(), Some("HDMI-A-1"));
+    }
+
+    #[test]
+    fn invalid_monitor_values_are_ignored() {
+        for raw in ["monitor = \"\"", "monitor = \"--x\"", "monitor = \"DP 1\""] {
+            let config = parse(raw, &home());
+            assert_eq!(config.monitor, None, "raw: {raw}");
+        }
+        let config = parse("monitor = 3\nname = \"Ok\"", &home());
+        assert_eq!(config.monitor, None);
+        assert_eq!(config.name.as_deref(), Some("Ok"));
+    }
+
+    #[test]
+    fn missing_monitor_key_is_absent() {
+        let config = parse("name = \"Ok\"", &home());
+        assert_eq!(config.monitor, None);
     }
 
     #[test]
