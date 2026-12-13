@@ -16,6 +16,7 @@ use super::session_lock::LockError;
 use super::watcher::{Action, Event, Watcher};
 
 const MANAGER_PATH: &str = "/org/freedesktop/login1";
+const MANAGER_BUS: &str = "org.freedesktop.login1";
 const MANAGER_IFACE: &str = "org.freedesktop.login1.Manager";
 const SESSION_IFACE: &str = "org.freedesktop.login1.Session";
 
@@ -53,7 +54,7 @@ pub fn run() -> Result<(), LockError> {
 
     let lock_state = Rc::clone(&shared);
     let lock_subscription = connection.subscribe_to_signal(
-        Some(MANAGER_IFACE),
+        Some(MANAGER_BUS),
         Some(SESSION_IFACE),
         Some("Lock"),
         Some(&session_path),
@@ -65,7 +66,7 @@ pub fn run() -> Result<(), LockError> {
 
     let sleep_state = Rc::clone(&shared);
     let sleep_subscription = connection.subscribe_to_signal(
-        Some(MANAGER_IFACE),
+        Some(MANAGER_BUS),
         Some(MANAGER_IFACE),
         Some("PrepareForSleep"),
         Some(MANAGER_PATH),
@@ -96,7 +97,7 @@ pub fn run() -> Result<(), LockError> {
 fn session_path(connection: &gio::DBusConnection) -> Result<String, LockError> {
     let reply = connection
         .call_sync(
-            Some(MANAGER_IFACE),
+            Some(MANAGER_BUS),
             MANAGER_PATH,
             MANAGER_IFACE,
             "GetSession",
@@ -173,7 +174,7 @@ fn take_inhibitor(shared: &Rc<RefCell<Shared>>) {
     )
         .to_variant();
     match connection.call_with_unix_fd_list_sync(
-        Some(MANAGER_IFACE),
+        Some(MANAGER_BUS),
         MANAGER_PATH,
         MANAGER_IFACE,
         "Inhibit",
