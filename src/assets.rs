@@ -6,7 +6,17 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 pub const MAX_WALLPAPER_WIDTH: i32 = 1000;
+/// Without the blur the wallpaper stays sharp, so it keeps more of its resolution.
+pub const MAX_SHARP_WALLPAPER_WIDTH: i32 = 3840;
 pub const AVATAR_SIZE: i32 = 158;
+
+pub fn max_wallpaper_width(blur: bool) -> i32 {
+    if blur {
+        MAX_WALLPAPER_WIDTH
+    } else {
+        MAX_SHARP_WALLPAPER_WIDTH
+    }
+}
 
 pub struct Assets {
     config: Config,
@@ -26,6 +36,10 @@ impl Assets {
             name,
             changed: RefCell::new(Vec::new()),
         })
+    }
+
+    pub fn blur(&self) -> bool {
+        self.config.blur
     }
 
     pub fn wallpaper(&self) -> Option<gdk::Texture> {
@@ -59,6 +73,7 @@ impl Assets {
 
     pub fn load_in_background(self: &Rc<Self>) {
         if let Some(path) = self.config.wallpaper.clone() {
+            let blur = self.config.blur;
             let this = Rc::clone(self);
             glib::spawn_future_local(async move {
                 let bytes = gio::spawn_blocking(move || {
@@ -74,7 +89,7 @@ impl Assets {
                     );
                     return;
                 };
-                if let Some(texture) = texture_from_bytes(&bytes, MAX_WALLPAPER_WIDTH) {
+                if let Some(texture) = texture_from_bytes(&bytes, max_wallpaper_width(blur)) {
                     this.wallpaper.borrow_mut().replace(texture);
                     this.emit_changed();
                 } else {
@@ -246,5 +261,22 @@ mod tests {
         assets.set_display_name("Tester".into());
         assert_eq!(assets.display_name().as_deref(), Some("Tester"));
         assert_eq!(*fired.borrow(), 1);
+    }
+
+    #[test]
+    fn wallpaper_width_limit_follows_the_blur() {
+        assert_eq!(max_wallpaper_width(true), MAX_WALLPAPER_WIDTH);
+        assert_eq!(max_wallpaper_width(false), MAX_SHARP_WALLPAPER_WIDTH);
+        const { assert!(MAX_SHARP_WALLPAPER_WIDTH > MAX_WALLPAPER_WIDTH) };
+    }
+
+    #[test]
+    fn assets_report_the_configured_blur() {
+        assert!(Assets::new(Config::default()).blur());
+        let config = Config {
+            blur: false,
+            ..Config::default()
+        };
+        assert!(!Assets::new(config).blur());
     }
 }

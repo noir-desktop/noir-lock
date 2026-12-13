@@ -85,6 +85,10 @@
     filter: blur(14px);
 }
 
+.noir-backdrop-picture.noir-backdrop-sharp {
+    filter: none;
+}
+
 .noir-backdrop-dim {
     background: rgba(11, 11, 12, 0.78);
 }
