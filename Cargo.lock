@@ -614,6 +614,7 @@ dependencies = [
  "gtk4-session-lock",
  "nix",
  "pam-client",
+ "toml",
  "zeroize",
 ]
 

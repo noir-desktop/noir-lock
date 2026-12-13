@@ -1,0 +1,16 @@
+# Example configuration for noir-lock.
+# Copy this file to ~/.config/noir-lock/config.toml and uncomment a line to use it.
+# Every key is optional. A missing file, an invalid file, or an unreadable
+# image never prevents the lock: the defaults below apply instead.
+
+# Full-size image shown blurred and dimmed behind the clock on every monitor.
+# Without it, every monitor keeps the solid dark background.
+# wallpaper = "~/Pictures/wallpaper.jpg"
+
+# Square-ish portrait shown in a 160 px circle above the name.
+# Without it, ~/.face is tried, then a neutral icon.
+# avatar = "~/Pictures/me.jpg"
+
+# Display name shown under the photo.
+# Without it, the system account name is used.
+# name = "Ada Lovelace"
