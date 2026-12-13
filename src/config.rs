@@ -1,12 +1,26 @@
 use crate::monitor::is_valid_connector;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Config {
     pub wallpaper: Option<PathBuf>,
     pub avatar: Option<PathBuf>,
     pub name: Option<String>,
     pub monitor: Option<String>,
+    /// Blur the wallpaper behind the dark layer. `false` leaves the image sharp.
+    pub blur: bool,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            wallpaper: None,
+            avatar: None,
+            name: None,
+            monitor: None,
+            blur: true,
+        }
+    }
 }
 
 fn resolve_path(raw: &str, home: &Path) -> Option<PathBuf> {
@@ -95,11 +109,21 @@ pub fn parse(text: &str, home: &Path) -> Config {
         None => None,
     };
 
+    let blur = match table.and_then(|t| t.get("blur")) {
+        None => true,
+        Some(toml::Value::Boolean(value)) => *value,
+        Some(_) => {
+            eprintln!("warning: ignoring invalid lock config value for `blur`");
+            true
+        }
+    };
+
     Config {
         wallpaper,
         avatar,
         name,
         monitor,
+        blur,
     }
 }
 
@@ -307,5 +331,31 @@ mod tests {
         let config = load_from_path(&path);
         assert_eq!(config.name.as_deref(), Some("Temp User"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn blur_defaults_to_on() {
+        assert!(parse("", &home()).blur);
+        assert!(Config::default().blur);
+    }
+
+    #[test]
+    fn blur_key_is_read() {
+        assert!(!parse("blur = false", &home()).blur);
+        assert!(parse("blur = true", &home()).blur);
+    }
+
+    #[test]
+    fn invalid_blur_values_keep_the_blur_on() {
+        for raw in ["blur = \"no\"", "blur = 0", "blur = [true]"] {
+            assert!(parse(raw, &home()).blur, "{raw} should keep the blur on");
+        }
+    }
+
+    #[test]
+    fn other_keys_survive_an_invalid_blur() {
+        let config = parse("blur = 1\nname = \"Ada\"", &home());
+        assert_eq!(config.name.as_deref(), Some("Ada"));
+        assert!(config.blur);
     }
 }
