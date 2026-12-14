@@ -14,7 +14,7 @@ pub struct Durations {
 }
 
 /// Bezier curve shared by both fades.
-pub const CURVE: &str = "cubic-bezier(0.16, 1, 0.3, 1)";
+pub const CURVE: &str = noir_ui::tokens::motion::CURVE;
 
 /// Returns the fade lengths. With reduced motion both are zero.
 pub fn durations(animations_enabled: bool) -> Durations {

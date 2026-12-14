@@ -75,7 +75,7 @@ mod tests {
 
     #[test]
     fn the_stylesheet_removes_the_filter_for_the_sharp_class() {
-        let css = include_str!("style.css");
+        let css = crate::theme::render_default_css();
         assert!(css.contains(".noir-backdrop-picture.noir-backdrop-sharp"));
         let start = css
             .find(".noir-backdrop-picture.noir-backdrop-sharp")
@@ -90,7 +90,7 @@ mod tests {
 
     #[test]
     fn the_dark_layer_stays_in_both_modes() {
-        let css = include_str!("style.css");
+        let css = crate::theme::render_default_css();
         assert!(css.contains(".noir-backdrop-dim"));
         assert!(css.contains("rgba(11, 11, 12, 0.78)"));
     }

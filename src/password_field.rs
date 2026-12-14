@@ -10,7 +10,7 @@ const PLACEHOLDER: &str = "Enter your password";
 
 pub fn install_styles(display: &gdk::Display) {
     let provider = gtk::CssProvider::new();
-    provider.load_from_data(include_str!("style.css"));
+    provider.load_from_data(&crate::theme::render_default_css());
     gtk::style_context_add_provider_for_display(
         display,
         &provider,
@@ -223,7 +223,7 @@ fn submit(entry: &gtk::PasswordEntry, callback: &dyn Fn(Password)) {
 mod tests {
     #[test]
     fn css_uses_only_design_tokens() {
-        let css = include_str!("style.css");
+        let css = crate::theme::render_default_css();
         let allowed = [
             "#0B0B0C", "#121214", "#18181B", "#222226", "#F4F4F5", "#A1A1AA", "#6B6B74", "#F5A623",
             "#FFB7B0",
@@ -239,7 +239,7 @@ mod tests {
 
     #[test]
     fn css_sets_the_pill_size_from_the_design() {
-        let css = include_str!("style.css");
+        let css = crate::theme::render_default_css();
         assert!(css.contains("min-width: 360px"));
         assert!(css.contains("min-height: 44px"));
     }

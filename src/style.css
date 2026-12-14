@@ -1,23 +1,23 @@
 .noir-lock {
-    background: #0B0B0C;
-    color: #F4F4F5;
+    background: {{surface_base}};
+    color: {{text_primary}};
 }
 
 .noir-password-pill {
     min-width: 360px;
     min-height: 44px;
     border-radius: 9999px;
-    background: #18181B;
-    box-shadow: inset 0 0 0 1px #222226;
-    color: #A1A1AA;
+    background: {{surface_elevated}};
+    box-shadow: inset 0 0 0 1px {{surface_border}};
+    color: {{text_muted}};
 }
 
 .noir-password-pill.input-focused {
-    box-shadow: inset 0 0 0 1px #F5A623;
+    box-shadow: inset 0 0 0 1px {{accent_primary}};
 }
 
 .noir-password-pill.error {
-    box-shadow: inset 0 0 0 1px #FFB7B0;
+    box-shadow: inset 0 0 0 1px {{accent_error}};
 }
 
 .noir-password-pill.verifying {
@@ -30,20 +30,20 @@
     box-shadow: none;
     outline: none;
     padding: 0;
-    color: #F4F4F5;
-    caret-color: #F5A623;
+    color: {{text_primary}};
+    caret-color: {{accent_primary}};
     font-family: Inter, sans-serif;
     font-size: 14px;
 }
 
 .noir-password-entry placeholder {
-    color: #A1A1AA;
+    color: {{text_muted}};
     opacity: 1;
 }
 
 .noir-password-entry selection {
-    background: #F5A623;
-    color: #0B0B0C;
+    background: {{accent_primary}};
+    color: {{surface_base}};
 }
 
 .noir-password-submit {
@@ -60,23 +60,23 @@
     min-width: 28px;
     min-height: 28px;
     border-radius: 9999px;
-    background: #F5A623;
-    color: #0B0B0C;
+    background: {{accent_primary}};
+    color: {{surface_base}};
 }
 
 .noir-password-submit:disabled image {
-    background: #222226;
-    color: #6B6B74;
+    background: {{surface_border}};
+    color: {{text_faint}};
 }
 
 .noir-password-submit:focus-visible {
-    outline: 1px solid #F5A623;
+    outline: 1px solid {{accent_primary}};
     outline-offset: -3px;
 }
 
 .noir-password-error {
     min-height: 18px;
-    color: #FFB7B0;
+    color: {{accent_error}};
     font-family: Inter, sans-serif;
     font-size: 14px;
 }
@@ -90,31 +90,31 @@
 }
 
 .noir-backdrop-dim {
-    background: rgba(11, 11, 12, 0.78);
+    background: rgba({{surface_base_rgb}}, 0.78);
 }
 
 .noir-avatar {
     min-width: 158px;
     min-height: 158px;
     border-radius: 9999px;
-    background: #18181B;
-    border: 1px solid #222226;
-    color: #A1A1AA;
+    background: {{surface_elevated}};
+    border: 1px solid {{surface_border}};
+    color: {{text_muted}};
 }
 
 .noir-avatar-fallback {
-    color: #A1A1AA;
+    color: {{text_muted}};
 }
 
 .noir-identity-name {
-    color: #F4F4F5;
+    color: {{text_primary}};
     font-family: Inter, sans-serif;
     font-size: 18px;
     font-weight: 600;
 }
 
 .noir-clock {
-    color: #F4F4F5;
+    color: {{text_primary}};
     font-family: Inter, sans-serif;
     font-size: 112px;
     font-weight: 700;
@@ -124,7 +124,7 @@
 }
 
 .noir-date {
-    color: #F4F4F5;
+    color: {{text_primary}};
     font-family: Inter, sans-serif;
     font-size: 18px;
     font-weight: 500;
