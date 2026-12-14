@@ -117,11 +117,18 @@ cargo fmt --check
 
 The manual runbooks for a real session are in [`docs/`](docs/).
 
+The stylesheet defaults come from the [`noir-ui`](https://github.com/noir-desktop/noir-ui) crate (tag `v0.1.0`, pinned in `Cargo.lock`). To develop against a sibling checkout, add an untracked `.cargo/config.toml`:
+
+```toml
+[patch."https://github.com/noir-desktop/noir-ui"]
+noir-ui = { path = "../noir-ui/rust" }
+```
+
 ## Security
 
 - **Authentication:** the password goes only to PAM, through the `noir-lock` service, in a separate thread. The service uses `pam_unix` only, so there is no `faillock` lockout. The password is zeroed in memory after the attempt and is never logged or written to disk.
 - **Fail closed:** a PAM error, a wrong password or an unreadable config never unlocks the session. If the process is killed, the compositor keeps the session locked (that is the `ext-session-lock-v1` contract). Recover from a TTY (`Ctrl+Alt+F3`), then log in and run `noir-lock` again or restart the compositor.
-- **Boundaries:** it makes no network calls. It reads its config file, the images that file names (when `wallpaper` is a folder, the image files in that folder) and `~/.face`. The single-instance guard is a lock file in `$XDG_RUNTIME_DIR`. The `--watch` observer talks to logind over the system D-Bus and starts another `noir-lock` process; nothing else spawns a command.
+- **Boundaries:** it makes no network calls. The `noir-ui` crate is compiled in and runs no network code; it ships color and motion constants only. It reads its config file, the images that file names (when `wallpaper` is a folder, the image files in that folder) and `~/.face`. The single-instance guard is a lock file in `$XDG_RUNTIME_DIR`. The `--watch` observer talks to logind over the system D-Bus and starts another `noir-lock` process; nothing else spawns a command.
 - **Root:** installing `/etc/pam.d/noir-lock` needs root. The binary runs as your user.
 - **Limitation:** it is an alpha written by one person and has had no external audit.
 
