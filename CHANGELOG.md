@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.1](https://github.com/noir-desktop/noir-lock/compare/v0.3.0...v0.3.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **release:** omit the component prefix from release tags ([56f98f8](https://github.com/noir-desktop/noir-lock/commit/56f98f8449189a321aad9bafc7f993268ebf26f1))
+
 ## [Unreleased]
 
 ## [0.3.0] - 2026-12-17
