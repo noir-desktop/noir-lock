@@ -5,7 +5,8 @@
       "release-type": "rust",
       "changelog-path": "CHANGELOG.md",
       "bump-minor-pre-major": true,
-      "include-v-in-tag": true
+      "include-v-in-tag": true,
+      "include-component-in-tag": false
     }
   },
   "bootstrap-sha": "5ed690176ce84bd7844d90c05f785e5562335330"
