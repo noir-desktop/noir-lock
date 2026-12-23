@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.1](https://github.com/noir-desktop/noir-lock/compare/v0.5.0...v0.5.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **lock:** style the password input as the Paper pill with noir-ui primitives ([ac7d3f3](https://github.com/noir-desktop/noir-lock/commit/ac7d3f3457f5c0537253f9feca93fcca7dee217e))
+
 ## [0.5.0](https://github.com/noir-desktop/noir-lock/compare/v0.4.0...v0.5.0) (2026-12-23)
 
 
