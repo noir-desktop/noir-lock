@@ -55,23 +55,11 @@ impl PasswordField {
         let entry = gtk::PasswordEntry::builder()
             .hexpand(true)
             .width_chars(1)
-            .css_classes(["noir-password-entry"])
+            .css_classes(["noir-entry"])
             .show_peek_icon(false)
             .placeholder_text(PLACEHOLDER)
             .build();
         entry.update_property(&[Property::Label("Password")]);
-        let focus = gtk::EventControllerFocus::new();
-        let weak_pill = pill.downgrade();
-        focus.connect_contains_focus_notify(move |focus| {
-            if let Some(pill) = weak_pill.upgrade() {
-                if focus.contains_focus() {
-                    pill.add_css_class("input-focused");
-                } else {
-                    pill.remove_css_class("input-focused");
-                }
-            }
-        });
-        entry.add_controller(focus);
         pill.append(&entry);
 
         let arrow = gtk::Image::from_icon_name("go-up-symbolic");
@@ -79,7 +67,7 @@ impl PasswordField {
         arrow.set_halign(gtk::Align::Center);
         arrow.set_valign(gtk::Align::Center);
         let submit = gtk::Button::builder()
-            .css_classes(["noir-password-submit"])
+            .css_classes(["noir-button", "primary"])
             .child(&arrow)
             .margin_end(6)
             .sensitive(false)
@@ -174,16 +162,11 @@ impl PasswordField {
         } else {
             "••••••••"
         }));
-        if view.enabled {
-            self.pill.remove_css_class("verifying");
-        } else {
-            self.pill.add_css_class("verifying");
-        }
         if view.error {
-            self.pill.add_css_class("error");
+            self.entry.add_css_class("error");
             self.entry.set_text("");
         } else {
-            self.pill.remove_css_class("error");
+            self.entry.remove_css_class("error");
         }
         self.message.set_text(view.message.unwrap_or_default());
         self.error_row
@@ -225,8 +208,8 @@ mod tests {
     fn css_uses_only_design_tokens() {
         let css = crate::theme::render_default_css();
         let allowed = [
-            "#0B0B0C", "#121214", "#18181B", "#222226", "#F4F4F5", "#A1A1AA", "#6B6B74", "#F5A623",
-            "#FFB7B0",
+            "#0B0B0C", "#121214", "#18181B", "#222226", "#64646B", "#F4F4F5", "#A1A1AA", "#6B6B74",
+            "#F5A623", "#FFB7B0",
         ];
         for token in css.split('#').skip(1) {
             let hex = format!("#{}", &token[..6]).to_uppercase();
@@ -238,9 +221,21 @@ mod tests {
     }
 
     #[test]
-    fn css_sets_the_pill_size_from_the_design() {
+    fn css_keeps_the_row_width_and_primitive_sizing() {
         let css = crate::theme::render_default_css();
         assert!(css.contains("min-width: 360px"));
-        assert!(css.contains("min-height: 44px"));
+        assert!(css.contains("min-height: 32px"));
+        assert!(css.contains(".noir-button"));
+        assert!(css.contains(".noir-entry"));
+        for local in [
+            ".noir-password-entry",
+            ".noir-password-submit",
+            ".input-focused",
+        ] {
+            assert!(
+                !css.contains(local),
+                "local duplicate left: {local}"
+            );
+        }
     }
 }

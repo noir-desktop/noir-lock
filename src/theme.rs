@@ -1,14 +1,19 @@
 //! Lock stylesheet rendered from noir-ui design tokens.
 //!
 //! `style.css` is a template with `{{name}}` placeholders, filled by the
-//! shared `noir_ui::css` renderer. `render_default_css` fills it from the
-//! dark `noir-ui` palette, so the installed CSS never drifts from the tokens.
+//! shared `noir_ui::css` renderer. `render_default_css` prepends the shared
+//! frame primitives and fills both from the dark `noir-ui` palette, so the
+//! installed CSS never drifts from the tokens.
 
-use noir_ui::css::{Variant, render};
+use noir_ui::css::{primitives, render, Variant};
 
 /// Renders the bundled stylesheet with the dark token palette.
 pub fn render_default_css() -> String {
-    render(include_str!("style.css"), Variant::Dark, &[])
+    format!(
+        "{}\n{}",
+        primitives(Variant::Dark),
+        render(include_str!("style.css"), Variant::Dark, &[])
+    )
 }
 
 #[cfg(test)]
@@ -29,9 +34,9 @@ mod tests {
             dark::SURFACE_BASE,
             dark::SURFACE_ELEVATED,
             dark::SURFACE_BORDER,
+            dark::SURFACE_OUTLINE,
             dark::TEXT_PRIMARY,
             dark::TEXT_MUTED,
-            dark::TEXT_FAINT,
             dark::ACCENT_PRIMARY,
             dark::ACCENT_ERROR,
         ] {

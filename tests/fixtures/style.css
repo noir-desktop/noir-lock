@@ -1,3 +1,92 @@
+/* Frame primitives for GTK consumers: buttons, chips and entries.
+ * Rendered by noir_ui::css::primitives; every value is a token. */
+
+.noir-button,
+.noir-chip {
+    min-height: 28px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 9999px;
+    background-color: #222226;
+    color: #F4F4F5;
+    font-family: Inter, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.noir-button:hover,
+.noir-chip:hover {
+    background-color: mix(#222226, #F4F4F5, 0.1);
+}
+
+.noir-button:active,
+.noir-chip:active {
+    background-color: #121214;
+}
+
+.noir-button:disabled,
+.noir-chip:disabled {
+    opacity: 0.45;
+}
+
+.noir-button.selected,
+.noir-chip:checked {
+    background-color: rgba(245, 166, 35, 0.18);
+    color: #F5A623;
+    font-weight: 600;
+}
+
+.noir-button.selected:hover,
+.noir-chip:checked:hover {
+    background-color: rgba(245, 166, 35, 0.26);
+}
+
+.noir-button.primary {
+    background-color: #F5A623;
+    color: #0B0B0C;
+    font-weight: 600;
+}
+
+.noir-button.primary:hover {
+    background-color: mix(#F5A623, #F4F4F5, 0.12);
+}
+
+.noir-button.ghost {
+    background-color: transparent;
+}
+
+.noir-entry {
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid #64646B;
+    border-radius: 8px;
+    background-color: #18181B;
+    color: #F4F4F5;
+    caret-color: #F5A623;
+    font-family: Inter, sans-serif;
+    font-size: 13px;
+}
+
+.noir-entry:focus {
+    outline: 2px solid #F5A623;
+    outline-offset: 0;
+    border-color: #F5A623;
+}
+
+.noir-entry.error {
+    border-color: #FFB7B0;
+}
+
+.noir-entry placeholder {
+    color: #A1A1AA;
+    opacity: 1;
+}
+
+.noir-entry selection {
+    background-color: #F5A623;
+    color: #0B0B0C;
+}
+
 .noir-lock {
     background: #0B0B0C;
     color: #F4F4F5;
@@ -5,73 +94,7 @@
 
 .noir-password-pill {
     min-width: 360px;
-    min-height: 44px;
-    border-radius: 9999px;
-    background: #18181B;
-    box-shadow: inset 0 0 0 1px #222226;
     color: #A1A1AA;
-}
-
-.noir-password-pill.input-focused {
-    box-shadow: inset 0 0 0 1px #F5A623;
-}
-
-.noir-password-pill.error {
-    box-shadow: inset 0 0 0 1px #FFB7B0;
-}
-
-.noir-password-pill.verifying {
-    opacity: 0.6;
-}
-
-.noir-password-entry {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    outline: none;
-    padding: 0;
-    color: #F4F4F5;
-    caret-color: #F5A623;
-    font-family: Inter, sans-serif;
-    font-size: 14px;
-}
-
-.noir-password-entry placeholder {
-    color: #A1A1AA;
-    opacity: 1;
-}
-
-.noir-password-entry selection {
-    background: #F5A623;
-    color: #0B0B0C;
-}
-
-.noir-password-submit {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border: none;
-    border-radius: 9999px;
-    box-shadow: none;
-    background: transparent;
-}
-
-.noir-password-submit image {
-    min-width: 28px;
-    min-height: 28px;
-    border-radius: 9999px;
-    background: #F5A623;
-    color: #0B0B0C;
-}
-
-.noir-password-submit:disabled image {
-    background: #222226;
-    color: #6B6B74;
-}
-
-.noir-password-submit:focus-visible {
-    outline: 1px solid #F5A623;
-    outline-offset: -3px;
 }
 
 .noir-password-error {

@@ -5,73 +5,7 @@
 
 .noir-password-pill {
     min-width: 360px;
-    min-height: 44px;
-    border-radius: 9999px;
-    background: {{surface_elevated}};
-    box-shadow: inset 0 0 0 1px {{surface_border}};
     color: {{text_muted}};
-}
-
-.noir-password-pill.input-focused {
-    box-shadow: inset 0 0 0 1px {{accent_primary}};
-}
-
-.noir-password-pill.error {
-    box-shadow: inset 0 0 0 1px {{accent_error}};
-}
-
-.noir-password-pill.verifying {
-    opacity: 0.6;
-}
-
-.noir-password-entry {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    outline: none;
-    padding: 0;
-    color: {{text_primary}};
-    caret-color: {{accent_primary}};
-    font-family: Inter, sans-serif;
-    font-size: 14px;
-}
-
-.noir-password-entry placeholder {
-    color: {{text_muted}};
-    opacity: 1;
-}
-
-.noir-password-entry selection {
-    background: {{accent_primary}};
-    color: {{surface_base}};
-}
-
-.noir-password-submit {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border: none;
-    border-radius: 9999px;
-    box-shadow: none;
-    background: transparent;
-}
-
-.noir-password-submit image {
-    min-width: 28px;
-    min-height: 28px;
-    border-radius: 9999px;
-    background: {{accent_primary}};
-    color: {{surface_base}};
-}
-
-.noir-password-submit:disabled image {
-    background: {{surface_border}};
-    color: {{text_faint}};
-}
-
-.noir-password-submit:focus-visible {
-    outline: 1px solid {{accent_primary}};
-    outline-offset: -3px;
 }
 
 .noir-password-error {
