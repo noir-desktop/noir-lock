@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.0](https://github.com/noir-desktop/noir-lock/compare/v0.4.0...v0.5.0) (2026-12-23)
+
+
+### Features
+
+* **config:** prefer noir-shell profile and wallpaper over lock defaults ([f7cfebc](https://github.com/noir-desktop/noir-lock/commit/f7cfebcc2579962c980db063820223ba38f0c895))
+* **ui:** use noir-ui v0.9.0 avatar tokens and amber border ([39623d1](https://github.com/noir-desktop/noir-lock/commit/39623d1d619a22886236fe397483a9d5b6f7d670))
+
 ## [0.4.0](https://github.com/noir-desktop/noir-lock/compare/v0.3.1...v0.4.0) (2026-12-23)
 
 
