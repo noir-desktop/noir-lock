@@ -87,13 +87,74 @@
     color: #0B0B0C;
 }
 
+/* Pill input (Paper "Lock / password"): a 44 px pill that hosts a leading
+ * icon, a borderless entry and a `.noir-send` button. The ring is the
+ * 1 px border: rest, focus (accent) and error. */
+.noir-entry-pill {
+    min-height: 42px;
+    padding: 0 13px;
+    border: 1px solid #222226;
+    border-radius: 9999px;
+    background-color: #18181B;
+    color: #A1A1AA;
+}
+
+.noir-entry-pill:focus-within {
+    border-color: #F5A623;
+}
+
+.noir-entry-pill.error {
+    border-color: #FFB7B0;
+}
+
+.noir-entry-pill entry {
+    min-height: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    box-shadow: none;
+    background: none;
+    color: #F4F4F5;
+    caret-color: #F5A623;
+    font-family: Inter, sans-serif;
+    font-size: 14px;
+}
+
+.noir-entry-pill entry text placeholder {
+    color: #A1A1AA;
+    opacity: 1;
+}
+
+/* Round submit action: filled with the accent when it can fire, a quiet
+ * border-colored disc when it cannot. */
+.noir-send {
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 9999px;
+    background-color: #F5A623;
+    color: #0B0B0C;
+}
+
+.noir-send:hover {
+    background-color: mix(#F5A623, #F4F4F5, 0.12);
+}
+
+.noir-send:disabled {
+    background-color: #222226;
+    color: #6B6B74;
+    opacity: 1;
+}
+
 .noir-lock {
     background: #0B0B0C;
     color: #F4F4F5;
 }
 
 .noir-password-pill {
-    min-width: 360px;
+    /* 360 px outer: content box plus 2 x 13 px padding and the 1 px border. */
+    min-width: 332px;
     color: #A1A1AA;
 }
 

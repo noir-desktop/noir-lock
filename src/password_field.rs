@@ -42,20 +42,18 @@ impl PasswordField {
             .spacing(16)
             .build();
         let pill = gtk::Box::builder()
-            .css_classes(["noir-password-pill"])
-            .spacing(8)
+            .css_classes(["noir-password-pill", "noir-entry-pill"])
+            .spacing(10)
             .build();
 
         let lock_icon = gtk::Image::from_icon_name("changes-prevent-symbolic");
         lock_icon.set_pixel_size(16);
-        lock_icon.set_margin_start(14);
         lock_icon.update_state(&[State::Hidden(true)]);
         pill.append(&lock_icon);
 
         let entry = gtk::PasswordEntry::builder()
             .hexpand(true)
             .width_chars(1)
-            .css_classes(["noir-entry"])
             .show_peek_icon(false)
             .placeholder_text(PLACEHOLDER)
             .build();
@@ -67,9 +65,10 @@ impl PasswordField {
         arrow.set_halign(gtk::Align::Center);
         arrow.set_valign(gtk::Align::Center);
         let submit = gtk::Button::builder()
-            .css_classes(["noir-button", "primary"])
+            .css_classes(["noir-send"])
             .child(&arrow)
-            .margin_end(6)
+            .halign(gtk::Align::Center)
+            .valign(gtk::Align::Center)
             .sensitive(false)
             .build();
         submit.update_property(&[Property::Label("Unlock")]);
@@ -163,10 +162,10 @@ impl PasswordField {
             "••••••••"
         }));
         if view.error {
-            self.entry.add_css_class("error");
+            self.pill.add_css_class("error");
             self.entry.set_text("");
         } else {
-            self.entry.remove_css_class("error");
+            self.pill.remove_css_class("error");
         }
         self.message.set_text(view.message.unwrap_or_default());
         self.error_row
@@ -223,10 +222,11 @@ mod tests {
     #[test]
     fn css_keeps_the_row_width_and_primitive_sizing() {
         let css = crate::theme::render_default_css();
-        assert!(css.contains("min-width: 360px"));
+        assert!(css.contains("min-width: 332px"));
         assert!(css.contains("min-height: 32px"));
         assert!(css.contains(".noir-button"));
-        assert!(css.contains(".noir-entry"));
+        assert!(css.contains(".noir-entry-pill"));
+        assert!(css.contains(".noir-send"));
         for local in [
             ".noir-password-entry",
             ".noir-password-submit",

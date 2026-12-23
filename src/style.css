@@ -4,7 +4,8 @@
 }
 
 .noir-password-pill {
-    min-width: 360px;
+    /* 360 px outer: content box plus 2 x 13 px padding and the 1 px border. */
+    min-width: 332px;
     color: {{text_muted}};
 }
 
