@@ -178,13 +178,35 @@ pub fn parse_shell_profile(text: &str, home: &Path) -> (Option<String>, Option<P
     (name, avatar)
 }
 
+pub fn parse_shell_wallpaper(text: &str, home: &Path) -> Option<PathBuf> {
+    let wp_body = find_top_level_object(text, "wallpaper")?;
+    let current = find_top_level_string(wp_body, "current")?;
+    let trimmed = current.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if let Some(abs) = resolve_path(trimmed, home) {
+        return Some(abs);
+    }
+    // Plain filename relative to wallpaper.directory (reject traversal or subpaths).
+    if trimmed.contains('/') || trimmed.contains('\\') || trimmed == "." || trimmed == ".." {
+        return None;
+    }
+    let dir_raw = find_top_level_string(wp_body, "directory")?;
+    let dir = resolve_path(&dir_raw, home)?;
+    Some(dir.join(trimmed))
+}
+
 pub fn merge_shell_profile(config: &mut Config, shell_text: &str, home: &Path) {
     let (shell_name, shell_avatar) = parse_shell_profile(shell_text, home);
-    if config.name.is_none() {
+    if shell_name.is_some() {
         config.name = shell_name;
     }
-    if config.avatar.is_none() {
+    if shell_avatar.is_some() {
         config.avatar = shell_avatar;
+    }
+    if let Some(shell_wallpaper) = parse_shell_wallpaper(shell_text, home) {
+        config.wallpaper = Some(shell_wallpaper);
     }
 }
 
@@ -575,14 +597,41 @@ mod tests {
     }
 
     #[test]
-    fn merge_shell_profile_keeps_lock_overrides_and_fills_missing() {
-        let mut config = parse("name = \"Lock Name\"", &home());
+    fn merge_shell_profile_prefers_shell_and_falls_back_to_lock() {
+        let mut config = parse("name = \"Lock Name\"\navatar = \"~/lock.png\"", &home());
         merge_shell_profile(
             &mut config,
             r#"{"profile":{"name":"Shell Name","avatar":"/tmp/shell.png"}}"#,
             &home(),
         );
-        assert_eq!(config.name.as_deref(), Some("Lock Name"));
+        assert_eq!(config.name.as_deref(), Some("Shell Name"));
         assert_eq!(config.avatar, Some(PathBuf::from("/tmp/shell.png")));
+
+        let mut fallback = parse("name = \"Lock Name\"\navatar = \"~/lock.png\"", &home());
+        merge_shell_profile(&mut fallback, r#"{}"#, &home());
+        assert_eq!(fallback.name.as_deref(), Some("Lock Name"));
+        assert_eq!(fallback.avatar, Some(home().join("lock.png")));
+    }
+
+    #[test]
+    fn parse_shell_wallpaper_resolves_file_and_overrides_lock() {
+        let raw = r#"{"wallpaper":{"directory":"~/Imagens/wallpapers","current":"wallhaven_5yrdl1.jpg"}}"#;
+        assert_eq!(
+            parse_shell_wallpaper(raw, &home()),
+            Some(home().join("Imagens/wallpapers/wallhaven_5yrdl1.jpg"))
+        );
+
+        let mut config = parse("wallpaper = \"~/Imagens/other.jpg\"", &home());
+        merge_shell_profile(&mut config, raw, &home());
+        assert_eq!(
+            config.wallpaper,
+            Some(home().join("Imagens/wallpapers/wallhaven_5yrdl1.jpg"))
+        );
+
+        // Traversal or missing directory is rejected safely.
+        assert_eq!(
+            parse_shell_wallpaper(r#"{"wallpaper":{"directory":"~/w","current":"../x.jpg"}}"#, &home()),
+            None
+        );
     }
 }
