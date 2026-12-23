@@ -128,13 +128,21 @@ pub fn parse(text: &str, home: &Path) -> Config {
 }
 
 pub fn config_path(xdg: Option<&str>, home: &Path) -> PathBuf {
+    xdg_config_file(xdg, home, "noir-lock/config.toml")
+}
+
+pub fn shell_config_path(xdg: Option<&str>, home: &Path) -> PathBuf {
+    xdg_config_file(xdg, home, "noir-shell/config.json")
+}
+
+fn xdg_config_file(xdg: Option<&str>, home: &Path, relative: &str) -> PathBuf {
     if let Some(dir) = xdg
         && !dir.is_empty()
         && Path::new(dir).is_absolute()
     {
-        return Path::new(dir).join("noir-lock/config.toml");
+        return Path::new(dir).join(relative);
     }
-    home.join(".config/noir-lock/config.toml")
+    home.join(".config").join(relative)
 }
 
 pub fn resolve_name(config: &Config, system_name: Option<&str>, login: &str) -> String {
@@ -156,7 +164,173 @@ pub fn avatar_candidates(config: &Config, home: &Path) -> Vec<PathBuf> {
         out.push(avatar.clone());
     }
     out.push(home.join(".face"));
+    out.push(home.join(".face.icon"));
     out
+}
+
+pub fn parse_shell_profile(text: &str, home: &Path) -> (Option<String>, Option<PathBuf>) {
+    let Some(profile_body) = find_top_level_object(text, "profile") else {
+        return (None, None);
+    };
+    let name = find_top_level_string(profile_body, "name").and_then(|raw| clean_name(&raw));
+    let avatar =
+        find_top_level_string(profile_body, "avatar").and_then(|raw| resolve_path(&raw, home));
+    (name, avatar)
+}
+
+pub fn merge_shell_profile(config: &mut Config, shell_text: &str, home: &Path) {
+    let (shell_name, shell_avatar) = parse_shell_profile(shell_text, home);
+    if config.name.is_none() {
+        config.name = shell_name;
+    }
+    if config.avatar.is_none() {
+        config.avatar = shell_avatar;
+    }
+}
+
+fn find_top_level_object<'a>(json: &'a str, target_key: &str) -> Option<&'a str> {
+    let bytes = json.as_bytes();
+    let mut i = skip_ws(bytes, 0);
+    if bytes.get(i) != Some(&b'{') {
+        return None;
+    }
+    i += 1;
+    loop {
+        i = skip_ws(bytes, i);
+        if i >= bytes.len() || bytes[i] == b'}' {
+            return None;
+        }
+        if bytes[i] == b',' {
+            i += 1;
+            continue;
+        }
+        let (key, next) = read_json_string(json, i)?;
+        i = skip_ws(bytes, next);
+        if bytes.get(i) != Some(&b':') {
+            return None;
+        }
+        i = skip_ws(bytes, i + 1);
+        let val_end = skip_json_value(bytes, i)?;
+        if key == target_key && bytes.get(i) == Some(&b'{') {
+            return Some(&json[i..val_end]);
+        }
+        i = val_end;
+    }
+}
+
+fn find_top_level_string(json: &str, target_key: &str) -> Option<String> {
+    let bytes = json.as_bytes();
+    let mut i = skip_ws(bytes, 0);
+    if bytes.get(i) != Some(&b'{') {
+        return None;
+    }
+    i += 1;
+    loop {
+        i = skip_ws(bytes, i);
+        if i >= bytes.len() || bytes[i] == b'}' {
+            return None;
+        }
+        if bytes[i] == b',' {
+            i += 1;
+            continue;
+        }
+        let (key, next) = read_json_string(json, i)?;
+        i = skip_ws(bytes, next);
+        if bytes.get(i) != Some(&b':') {
+            return None;
+        }
+        i = skip_ws(bytes, i + 1);
+        if key == target_key && bytes.get(i) == Some(&b'"') {
+            let (val, _) = read_json_string(json, i)?;
+            return Some(val);
+        }
+        i = skip_json_value(bytes, i)?;
+    }
+}
+
+fn skip_ws(bytes: &[u8], mut i: usize) -> usize {
+    while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+        i += 1;
+    }
+    i
+}
+
+fn read_json_string(json: &str, start: usize) -> Option<(String, usize)> {
+    let bytes = json.as_bytes();
+    if bytes.get(start) != Some(&b'"') {
+        return None;
+    }
+    let mut out = String::new();
+    let mut i = start + 1;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'"' => return Some((out, i + 1)),
+            b'\\' => {
+                i += 1;
+                let esc = *bytes.get(i)?;
+                match esc {
+                    b'"' => out.push('"'),
+                    b'\\' => out.push('\\'),
+                    b'/' => out.push('/'),
+                    b'n' => out.push('\n'),
+                    b'r' => out.push('\r'),
+                    b't' => out.push('\t'),
+                    _ => out.push(esc as char),
+                }
+                i += 1;
+            }
+            _ => {
+                let ch = json[i..].chars().next()?;
+                out.push(ch);
+                i += ch.len_utf8();
+            }
+        }
+    }
+    None
+}
+
+fn skip_json_value(bytes: &[u8], start: usize) -> Option<usize> {
+    let first = *bytes.get(start)?;
+    if first == b'"' {
+        let mut i = start + 1;
+        while i < bytes.len() {
+            if bytes[i] == b'\\' {
+                i += 2;
+            } else if bytes[i] == b'"' {
+                return Some(i + 1);
+            } else {
+                i += 1;
+            }
+        }
+        return None;
+    }
+    if first == b'{' || first == b'[' {
+        let mut depth = 0usize;
+        let mut i = start;
+        let mut in_str = false;
+        while i < bytes.len() {
+            match bytes[i] {
+                b'\\' if in_str => i += 1,
+                b'"' => in_str = !in_str,
+                b'{' | b'[' if !in_str => depth += 1,
+                b'}' | b']' if !in_str => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(i + 1);
+                    }
+                }
+                _ => {}
+            }
+            i += 1;
+        }
+        return None;
+    }
+    let mut i = start;
+    while i < bytes.len() && !matches!(bytes[i], b',' | b'}' | b']' | b' ' | b'\t' | b'\n' | b'\r')
+    {
+        i += 1;
+    }
+    (i > start).then_some(i)
 }
 
 pub fn load_from_path(path: &Path) -> Config {
@@ -181,10 +355,15 @@ pub fn load() -> Config {
     }
     let xdg = std::env::var("XDG_CONFIG_HOME").ok();
     let path = config_path(xdg.as_deref(), &home);
-    match std::fs::read_to_string(&path) {
+    let mut config = match std::fs::read_to_string(&path) {
         Ok(text) => parse(&text, &home),
         Err(_) => Config::default(),
+    };
+    let shell_path = shell_config_path(xdg.as_deref(), &home);
+    if let Ok(shell_text) = std::fs::read_to_string(&shell_path) {
+        merge_shell_profile(&mut config, &shell_text, &home);
     }
+    config
 }
 
 #[cfg(test)]
@@ -251,7 +430,7 @@ mod tests {
         let config = Config::default();
         assert_eq!(
             avatar_candidates(&config, &home()),
-            vec![home().join(".face")]
+            vec![home().join(".face"), home().join(".face.icon")]
         );
     }
 
@@ -357,5 +536,53 @@ mod tests {
         let config = parse("blur = 1\nname = \"Ada\"", &home());
         assert_eq!(config.name.as_deref(), Some("Ada"));
         assert!(config.blur);
+    }
+
+    #[test]
+    fn shell_config_path_prefers_absolute_xdg() {
+        assert_eq!(
+            shell_config_path(Some("/tmp/xdg"), &home()),
+            PathBuf::from("/tmp/xdg/noir-shell/config.json")
+        );
+        assert_eq!(
+            shell_config_path(None, &home()),
+            home().join(".config/noir-shell/config.json")
+        );
+    }
+
+    #[test]
+    fn parse_shell_profile_extracts_name_and_avatar() {
+        let raw = r#"{"bar":{"height":36},"profile":{"name":"  Ada \"L.\"  ","avatar":"~/Pictures/ada.png"}}"#;
+        let (name, avatar) = parse_shell_profile(raw, &home());
+        assert_eq!(name.as_deref(), Some("Ada \"L.\""));
+        assert_eq!(avatar, Some(home().join("Pictures/ada.png")));
+    }
+
+    #[test]
+    fn parse_shell_profile_ignores_invalid_or_missing_fields() {
+        assert_eq!(parse_shell_profile("not json", &home()), (None, None));
+        assert_eq!(
+            parse_shell_profile(
+                r#"{"profile":{"name":123,"avatar":"relative.png"}}"#,
+                &home()
+            ),
+            (None, None)
+        );
+        assert_eq!(
+            parse_shell_profile(r#"{"other":{"name":"Wrong"}}"#, &home()),
+            (None, None)
+        );
+    }
+
+    #[test]
+    fn merge_shell_profile_keeps_lock_overrides_and_fills_missing() {
+        let mut config = parse("name = \"Lock Name\"", &home());
+        merge_shell_profile(
+            &mut config,
+            r#"{"profile":{"name":"Shell Name","avatar":"/tmp/shell.png"}}"#,
+            &home(),
+        );
+        assert_eq!(config.name.as_deref(), Some("Lock Name"));
+        assert_eq!(config.avatar, Some(PathBuf::from("/tmp/shell.png")));
     }
 }
