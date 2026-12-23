@@ -8,7 +8,7 @@ use std::rc::Rc;
 pub const MAX_WALLPAPER_WIDTH: i32 = 1000;
 /// Without the blur the wallpaper stays sharp, so it keeps more of its resolution.
 pub const MAX_SHARP_WALLPAPER_WIDTH: i32 = 3840;
-pub const AVATAR_SIZE: i32 = 158;
+pub const AVATAR_SIZE: i32 = noir_ui::avatar::AVATAR_SIZE - noir_ui::avatar::AVATAR_BORDER_WIDTH;
 
 pub fn max_wallpaper_width(blur: bool) -> i32 {
     if blur {

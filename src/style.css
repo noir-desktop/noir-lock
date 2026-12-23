@@ -98,7 +98,7 @@
     min-height: 158px;
     border-radius: 9999px;
     background: {{surface_elevated}};
-    border: 1px solid {{surface_border}};
+    border: 2px solid {{accent_primary}};
     color: {{text_muted}};
 }
 

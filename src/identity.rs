@@ -34,7 +34,7 @@ impl Identity {
         picture.update_property(&[Property::Label("Profile photo")]);
 
         let fallback = gtk::Image::from_icon_name("avatar-default-symbolic");
-        fallback.set_pixel_size(80);
+        fallback.set_pixel_size(noir_ui::avatar::AVATAR_FALLBACK_ICON_SIZE);
         fallback.set_halign(gtk::Align::Center);
         fallback.set_valign(gtk::Align::Center);
         fallback.add_css_class("noir-avatar-fallback");

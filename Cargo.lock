@@ -622,8 +622,8 @@ dependencies = [
 
 [[package]]
 name = "noir-ui"
-version = "0.8.0"
-source = "git+https://github.com/noir-desktop/noir-ui?tag=v0.8.1#32cc1eb352cb04e18b19edac3826be7aa7083e14"
+version = "0.9.0"
+source = "git+https://github.com/noir-desktop/noir-ui?tag=v0.9.0#aa9978d4ee9f6dbd57592ce92f4080457ed35113"
 
 [[package]]
 name = "nom"
