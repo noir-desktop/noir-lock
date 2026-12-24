@@ -51,7 +51,7 @@ Start locking automatically with the observer, which locks on `loginctl lock-ses
 systemctl --user enable --now noir-lock.service
 ```
 
-Before you rely on it, open a second TTY (`Ctrl+Alt+F3`) and log in there, so you can recover if something goes wrong. See [the manual PAM test](docs/pam-manual-test.md) and [Recovery](#recovery) below.
+Before you rely on it, open a second TTY (`Ctrl+Alt+F3`) and log in there, so you can recover if something goes wrong. See [the manual PAM test](docs/pam-manual-test.md) and [recovery steps](docs/recovery.md).
 
 ## Usage
 
@@ -81,31 +81,11 @@ binds {
 
 The three triggers are the `noir-lock` command, `loginctl lock-session` and suspend, the last two handled by the observer (`noir-lock.service`).
 
-## Recovery
+## Configuration and recovery
 
-If the lock screen stays up with no password field, switch to a TTY with `Ctrl+Alt+F3`, log in and kill the locker:
+Every configuration key is optional: a wallpaper or folder of wallpapers, blur, avatar, name and the monitor that shows the password field. Copy [`docs/config.example.toml`](docs/config.example.toml) to `~/.config/noir-lock/config.toml` and see [docs/configuration.md](docs/configuration.md) for each key.
 
-```bash
-pkill -x noir-lock
-```
-
-The compositor keeps the session locked (that is the `ext-session-lock-v1` contract). A new `noir-lock` instance recovers the session, so run it again from your graphical session and unlock with your password. If that fails, restart the compositor from the TTY.
-
-## Configuration
-
-Every key is optional. Copy [`docs/config.example.toml`](docs/config.example.toml) to `~/.config/noir-lock/config.toml`.
-
-| Key | Default | Effect |
-| --- | --- | --- |
-| `wallpaper` | none (solid dark background) | An image, or a folder of images, shown blurred and dimmed on every monitor. With a folder, the lock picks a random image each time it starts. |
-| `blur` | `true` | `false` removes the blur and leaves only the translucent dark layer over a sharp wallpaper. A sharp wallpaper loads up to 3840 px wide instead of 1000 px. |
-| `avatar` | `~/.face`, then a neutral icon | Photo shown in a 160 px circle. |
-| `name` | system account name | Name shown under the photo. |
-| `monitor` | first monitor | Output that shows the password field. `--monitor` overrides this key. |
-
-A wallpaper folder counts `png`, `jpg`, `jpeg` and `webp` files, in any letter case, skips hidden files and subfolders, and looks at the first 512 names in alphabetical order. A folder with no readable image gives the solid dark background and a warning on stderr.
-
-Paths starting with `~` expand to your home directory. A missing or invalid file, or an unreadable image, falls back to the defaults and never prevents the lock.
+If the lock screen stays up with no password field, switch to a TTY with `Ctrl+Alt+F3` and follow [docs/recovery.md](docs/recovery.md).
 
 ## Development
 
